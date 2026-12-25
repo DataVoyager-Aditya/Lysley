@@ -63,6 +63,3 @@ Open `site-draft/index.html` in a browser or serve the `site-draft/` directory w
 
 The current search architecture and its constraints are documented in [`search/DESIGN.md`](search/DESIGN.md). The wider product plan is in [`docs/pipeline-plan.html`](docs/pipeline-plan.html), and supporting research is in [`docs/research/`](docs/research/). These documents describe intended work as well as implemented work, so use the project status above and the code itself to tell what is currently available.
 
-## Security
-
-Never commit API keys, passwords, or other credentials. Store local keys in `search/.env` and keep service secrets out of client-side website code. The `.env.example` file contains variable names only.
