@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lysley scroll scene</title>
+<meta name="claude:search" content="Storyboard for the 3D scroll scene on the Lysley landing page. Five chapters, Buried, Reads, Cut, Stitched and Learn, each with a rough sketch frame, what the woman does at each third of the scroll, the camera move and the props. Also covers the decisions to make, the cast and props list, and the build plan from Blender blockout to the Three.js site. Deep green, paper and highlighter-yellow look, like a film storyboard or a shot list.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Caveat:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#F1EADC,#0C2620);--bg2:light-dark(#E6DCC6,#12352B);--tx:light-dark(#1D2420,#F1EADC);--soft:light-dark(#4C554F,#C9C2B3);--line:light-dark(rgba(18,53,43,.18),rgba(241,234,220,.18));--acc:light-dark(#12352B,#EEE04A);--g:#12352B;--hi:#EEE04A;--th:#E2553A;--pa:#F1EADC}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--tx);font:16.5px/1.55 "Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-weight:600;letter-spacing:-.025em;line-height:1.05;margin:0}
+h1{font-size:clamp(36px,5.2vw,52px)}
+h2{font-size:clamp(30px,3.6vw,44px)}
+h3{font-size:19px;letter-spacing:-.01em;line-height:1.25}
+p{margin:0}
+.hero{background:var(--g);color:var(--pa)}
+.lede{font-size:clamp(17px,1.5vw,20px);max-width:62ch;margin-top:16px;color:#E3DCCD}
+.strip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin:32px 0 0;padding:0;list-style:none}
+.strip a{display:block;color:inherit;text-decoration:none;border-radius:12px}
+.strip svg{display:block;width:100%;height:auto;border-radius:10px;box-shadow:0 0 0 1px rgba(241,234,220,.16)}
+.strip span{display:block;margin-top:10px;font-weight:600;font-size:17px}
+.strip small{display:block;color:#C3CCC6;font-size:14px;line-height:1.35;margin-top:2px}
+.dec{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:40px;padding-top:26px;border-top:1px solid rgba(241,234,220,.22)}
+.dec p{color:#E3DCCD;font-size:15.5px;margin-top:8px}
+.dec b{color:var(--hi);font-weight:600}
+.dec .hand{color:var(--hi)}
+nav.scroll{display:flex;gap:4px;white-space:nowrap;overflow-x:auto;padding:8px max(5vw,16px);background:var(--bg);border-bottom:1px solid var(--line);z-index:5}
+nav.scroll a{flex:none;color:var(--tx);text-decoration:none;padding:10px 13px;border-radius:999px;font-weight:500;font-size:15px}
+nav.scroll a:hover{background:var(--bg2)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.hand{font:700 25px/1 Caveat,cursive;color:var(--th)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 48px;margin-top:28px}
+.two ul{margin:12px 0 0;padding-left:20px}
+.two li{margin-top:6px}
+.two li::marker{color:var(--th)}
+.note{margin-top:18px;max-width:70ch;color:var(--soft)}
+.ch:nth-of-type(even){background:var(--bg2)}
+.ch .wrap{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
+.frame{display:block;width:100%;height:auto;border-radius:14px}
+.say{font-size:clamp(19px,1.8vw,23px);line-height:1.35;margin-top:12px;font-weight:500}
+.beats{display:grid;gap:16px;margin-top:24px}
+.beat{display:grid;grid-template-columns:104px minmax(0,1fr);gap:16px}
+.rng{height:6px;border-radius:3px;background:var(--line);position:relative;margin-top:9px}
+.rng i{position:absolute;top:0;bottom:0;border-radius:3px;background:var(--acc)}
+.beat b{display:block;font-size:13.5px;font-weight:600;color:var(--soft);margin-top:7px}
+dl.meta{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 18px;margin:26px 0 0;padding-top:18px;border-top:1px solid var(--line);font-size:15.5px}
+dl.meta dt{font-weight:600}
+dl.meta dd{margin:0;color:var(--soft)}
+.pill{display:inline-block;padding:2px 11px;border-radius:999px;background:#12352B;color:#EEE04A;font-size:14px;box-shadow:inset 0 0 0 1px rgba(241,234,220,.2)}
+.intro{max-width:70ch;margin-top:14px;color:var(--soft)}
+table{width:100%;border-collapse:collapse;margin-top:24px;font-size:15.5px}
+th,td{text-align:left;padding:12px 18px 12px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;font-size:14px;color:var(--soft)}
+td:first-child{font-weight:600}
+mark{background:var(--hi);color:#1D2420;padding:0 5px;border-radius:2px}
+ol.build{list-style:none;padding:0;margin:28px 0 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 36px;counter-reset:s}
+ol.build li{counter-increment:s;padding-top:12px;border-top:1px solid var(--line)}
+ol.build li::before{content:counter(s);display:block;font:700 30px/1 Caveat,cursive;color:var(--th);margin-bottom:6px}
+ol.build p{margin-top:6px;color:var(--soft);font-size:15.5px}
+ol.build em{font-style:normal;color:var(--tx);font-weight:500}
+.opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 32px;margin-top:22px}
+.opts div{padding-top:12px;border-top:1px solid var(--line)}
+.opts p{margin-top:6px;color:var(--soft);font-size:15.5px}
+.foot{font-size:14px;color:var(--soft)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0}}
+@media(max-width:900px){.ch .wrap{grid-template-columns:1fr}ol.build{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:820px){.dec,.opts{grid-template-columns:1fr}.two{grid-template-columns:1fr}}
+@media(max-width:640px){.strip{grid-template-columns:1fr;gap:12px}.strip a{display:grid;grid-template-columns:128px minmax(0,1fr);gap:14px;align-items:center}.strip span{margin:0}ol.build{grid-template-columns:1fr}.beat{grid-template-columns:84px minmax(0,1fr);gap:12px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;white-space:normal;font-weight:600;color:var(--soft)}.stack td:first-child{padding-inline-start:0}.stack td:first-child::before{display:none}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+<radialGradient id="glow"><stop offset="0" stop-color="#EEE04A" stop-opacity=".6"/><stop offset="1" stop-color="#EEE04A" stop-opacity="0"/></radialGradient>
+<linearGradient id="cone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EEE04A" stop-opacity=".18"/><stop offset="1" stop-color="#EEE04A" stop-opacity="0"/></linearGradient>
+<pattern id="spr" x="0" y="70" width="16" height="46" patternUnits="userSpaceOnUse"><rect width="16" height="46" fill="#0C2620"/><rect x="4" y="4" width="8" height="5" rx="1" fill="#F1EADC" opacity=".55"/><rect x="4" y="37" width="8" height="5" rx="1" fill="#F1EADC" opacity=".55"/></pattern>
+<g id="hd"><circle cx="5" cy="-3" r="12" fill="#2B1D16"/><circle cx="15" cy="-11" r="5.5" fill="#2B1D16"/><circle cx="0" cy="0" r="10.5" fill="#C08A6A"/><path d="M-9 -6Q0 -16 12 -8" fill="none" stroke="#2B1D16" stroke-width="5" stroke-linecap="round"/></g>
+<g id="play"><path d="M0 -5L9 0L0 5Z" fill="#F1EADC"/></g>
+</defs>
+
+<symbol id="f1" viewBox="0 0 400 250">
+<rect width="400" height="250" fill="#12352B"/>
+<path d="M226 46h48l96 204H130z" fill="url(#cone)"/>
+<line x1="250" y1="0" x2="250" y2="30" stroke="#0C2620" stroke-width="2"/>
+<path d="M236 30h28l10 16h-48z" fill="#D8C7A3"/>
+<path d="M0 250C40 170 110 128 190 140S300 200 340 250z" fill="#1D4A3C"/>
+<g stroke="#0C2620" stroke-width="1.5">
+<rect x="90" y="56" width="26" height="18" fill="#F1EADC" transform="rotate(30 103 65)"/>
+<rect x="160" y="26" width="22" height="30" fill="#F1EADC" transform="rotate(-20 171 41)"/>
+<rect x="56" y="106" width="26" height="17" fill="#0C2620" transform="rotate(-40 69 114)"/>
+<rect x="120" y="122" width="34" height="24" fill="#F1EADC" transform="rotate(-22 137 134)"/>
+<rect x="30" y="206" width="34" height="24" fill="#F1EADC" transform="rotate(-14 47 218)"/>
+<rect x="70" y="180" width="40" height="26" fill="#0C2620" transform="rotate(10 90 193)"/>
+<rect x="104" y="156" width="30" height="38" fill="#F1EADC" transform="rotate(-6 119 175)"/>
+<rect x="140" y="148" width="40" height="26" fill="#F1EADC" transform="rotate(18 160 161)"/>
+<rect x="148" y="184" width="36" height="24" fill="#0C2620" transform="rotate(-20 166 196)"/>
+<rect x="182" y="138" width="30" height="40" fill="#F1EADC" transform="rotate(8 197 158)"/>
+<rect x="110" y="204" width="40" height="26" fill="#F1EADC" transform="rotate(6 130 217)"/>
+<rect x="196" y="170" width="38" height="26" fill="#0C2620" transform="rotate(-8 215 183)"/>
+<rect x="58" y="224" width="40" height="24" fill="#F1EADC" transform="rotate(22 78 236)"/>
+<rect x="234" y="216" width="40" height="24" fill="#0C2620" transform="rotate(12 254 228)"/>
+<rect x="166" y="222" width="36" height="24" fill="#F1EADC" transform="rotate(-4 184 234)"/>
+<rect x="12" y="234" width="40" height="20" fill="#0C2620" transform="rotate(-6 32 244)"/>
+</g>
+<g fill="#12352B" opacity=".35"><rect x="108" y="166" width="20" height="3"/><rect x="108" y="173" width="16" height="3"/><rect x="186" y="150" width="20" height="3"/><rect x="186" y="157" width="14" height="3"/></g>
+<circle cx="223" cy="214" r="40" fill="url(#glow)"/>
+<rect x="208" y="204" width="30" height="20" rx="2" fill="#EEE04A" stroke="#0C2620" stroke-width="1.5" transform="rotate(-8 223 214)"/>
+<path d="M300 233L336 237" stroke="#8FA398" stroke-width="10" stroke-linecap="round"/>
+<path d="M318 206L300 233" stroke="#8FA398" stroke-width="12" stroke-linecap="round"/>
+<path d="M286 172Q300 162 314 170L326 208L304 212Z" fill="#F1EADC"/>
+<path d="M292 177L266 192L238 207" fill="none" stroke="#F1EADC" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="236" cy="208" r="4" fill="#C08A6A"/>
+<use href="#hd" x="284" y="158"/>
+<g font-family="Caveat,cursive" font-weight="700" font-size="19" fill="#EEE04A"><text x="140" y="100">the one that clicks</text></g>
+<path d="M214 108q14 36 10 80" fill="none" stroke="#EEE04A" stroke-width="1.6" stroke-dasharray="3 4"/>
+<path d="M218 182l6 8 4-9" fill="none" stroke="#EEE04A" stroke-width="1.6"/>
+</symbol>
+
+<symbol id="f2" viewBox="0 0 400 250">
+<rect width="400" height="250" fill="#12352B"/>
+<path d="M192 40h40l98 210H110z" fill="url(#cone)"/>
+<line x1="212" y1="0" x2="212" y2="24" stroke="#0C2620" stroke-width="2"/>
+<path d="M200 24h24l8 16h-40z" fill="#D8C7A3"/>
+<path d="M30 160Q150 50 390 26" fill="none" stroke="#F1EADC" stroke-opacity=".28" stroke-dasharray="3 6"/>
+<path d="M196 194H236M236 194L240 128M200 194L198 248M234 194L236 248" stroke="#0C2620" stroke-width="5" stroke-linecap="round"/>
+<path d="M204 130L190 160L168 166" fill="none" stroke="#E3DCCD" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="20" y="168" width="150" height="9" fill="#D8C7A3"/>
+<rect x="28" y="177" width="6" height="73" fill="#0C2620"/><rect x="156" y="177" width="6" height="73" fill="#0C2620"/>
+<path d="M208 186L170 190" stroke="#8FA398" stroke-width="12" stroke-linecap="round"/>
+<path d="M170 190L172 236L160 238" fill="none" stroke="#8FA398" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M192 122Q206 112 220 120L226 186L200 188Z" fill="#F1EADC"/>
+<use href="#hd" x="196" y="104"/>
+<g stroke="#0C2620" stroke-width="1.5">
+<rect x="37" y="127" width="36" height="24" fill="#1D4A3C" transform="rotate(-35 55 139)"/>
+<rect x="79" y="98" width="36" height="24" fill="#F1EADC" transform="rotate(-30 97 110)"/>
+<rect x="199" y="47" width="36" height="24" fill="#F1EADC" transform="rotate(-12 217 59)"/>
+<rect x="272" y="29" width="36" height="24" fill="#1D4A3C" transform="rotate(-8 290 41)"/>
+<rect x="339" y="18" width="36" height="24" fill="#F1EADC" transform="rotate(-4 357 30)"/>
+<rect x="128" y="77" width="44" height="30" fill="#F1EADC"/>
+</g>
+<use href="#play" x="51" y="139"/><use href="#play" x="286" y="41"/>
+<g fill="#12352B" opacity=".4"><rect x="134" y="84" width="28" height="3"/><rect x="134" y="96" width="30" height="3"/></g>
+<rect x="134" y="89.5" width="24" height="4" fill="#EEE04A"/>
+<rect x="128" y="60" width="50" height="14" rx="7" fill="#EEE04A"/>
+<text x="153" y="70.5" text-anchor="middle" font-family="Instrument Sans,sans-serif" font-size="9.5" font-weight="600" fill="#12352B">A · clear</text>
+<path d="M198 128L186 150L176 120" fill="none" stroke="#F1EADC" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M176 119L170 108" stroke="#0C2620" stroke-width="4" stroke-linecap="round"/>
+<circle cx="164" cy="98" r="13" fill="#F1EADC" fill-opacity=".18" stroke="#0C2620" stroke-width="3"/>
+<circle cx="176" cy="119" r="4" fill="#C08A6A"/>
+<g font-family="Caveat,cursive" font-weight="700" font-size="19" fill="#EEE04A"><text x="22" y="40">read 1,284 sources</text></g>
+</symbol>
+
+<symbol id="f3" viewBox="0 0 400 250">
+<rect width="400" height="250" fill="#12352B"/>
+<rect x="28" y="26" width="344" height="198" rx="6" fill="#D8C7A3"/>
+<rect x="0" y="70" width="400" height="46" fill="url(#spr)"/>
+<g fill="#1D4A3C"><rect x="6" y="81" width="44" height="24"/><rect x="58" y="81" width="44" height="24"/><rect x="110" y="81" width="44" height="24"/><rect x="166" y="81" width="44" height="24"/><rect x="214" y="81" width="44" height="24"/><rect x="266" y="81" width="44" height="24"/><rect x="318" y="81" width="44" height="24"/><rect x="370" y="81" width="44" height="24"/></g>
+<rect x="160" y="67" width="100" height="52" fill="#EEE04A" fill-opacity=".32" stroke="#EEE04A" stroke-width="3"/>
+<path d="M160 58V128" stroke="#12352B" stroke-width="1.5" stroke-dasharray="4 3"/>
+<g font-family="Caveat,cursive" font-weight="700" font-size="17" fill="#12352B"><text x="166" y="58">keep 4:10 to 9:30</text></g>
+<path d="M211 119V126" stroke="#12352B" stroke-width="1.2"/>
+<rect x="190" y="126" width="46" height="13" rx="2" fill="#F1EADC" stroke="#12352B" stroke-width="1"/>
+<text x="213" y="135.5" text-anchor="middle" font-family="Instrument Sans,sans-serif" font-size="8.5" font-weight="600" fill="#12352B">@creator</text>
+<rect x="52" y="142" width="84" height="68" fill="#F1EADC"/>
+<g fill="#12352B" opacity=".35"><rect x="60" y="150" width="66" height="3"/><rect x="60" y="166" width="60" height="3"/><rect x="60" y="174" width="68" height="3"/><rect x="60" y="182" width="50" height="3"/><rect x="60" y="190" width="62" height="3"/></g>
+<rect x="60" y="157" width="62" height="5" fill="#EEE04A"/>
+<rect x="300" y="138" width="62" height="74" fill="#F1EADC"/>
+<g fill="#12352B" opacity=".35"><rect x="307" y="146" width="48" height="3"/><rect x="307" y="154" width="44" height="3"/><rect x="307" y="178" width="46" height="3"/><rect x="307" y="186" width="40" height="3"/></g>
+<rect x="307" y="161" width="48" height="5" fill="#EEE04A"/><rect x="307" y="169" width="36" height="5" fill="#EEE04A"/>
+<path d="M100 0h30l-4 88h-22z" fill="#F1EADC"/>
+<ellipse cx="117" cy="96" rx="13" ry="10" fill="#C08A6A"/>
+<path d="M254 150L262 104M270 150L258 104" stroke="#E8E2D4" stroke-width="3" stroke-linecap="round"/>
+<circle cx="250" cy="160" r="8" fill="none" stroke="#0C2620" stroke-width="3.5"/><circle cx="274" cy="160" r="8" fill="none" stroke="#0C2620" stroke-width="3.5"/>
+<path d="M246 178h32l8 72h-48z" fill="#F1EADC"/>
+<ellipse cx="262" cy="172" rx="17" ry="11" fill="#C08A6A"/>
+<g stroke="#0C2620" stroke-width="1"><rect x="376" y="146" width="16" height="9" fill="#F1EADC" transform="rotate(25 384 150)"/><rect x="382" y="182" width="12" height="8" fill="#1D4A3C" transform="rotate(-30 388 186)"/><rect x="372" y="210" width="18" height="8" fill="#F1EADC" transform="rotate(50 381 214)"/></g>
+<path d="M378 160v12M388 196v10" stroke="#F1EADC" stroke-opacity=".45" stroke-width="1.5" stroke-dasharray="2 3"/>
+<g font-family="Caveat,cursive" font-weight="700" font-size="17" fill="#F1EADC"><text x="392" y="244" text-anchor="end">offcuts, gone</text></g>
+</symbol>
+
+<symbol id="f4" viewBox="0 0 400 250">
+<rect width="400" height="250" fill="#12352B"/>
+<g stroke="#EEE04A" stroke-width="3">
+<rect x="40" y="28" width="70" height="40" rx="3" fill="#1D4A3C"/>
+<rect x="126" y="60" width="70" height="40" rx="3" fill="#F1EADC"/>
+<rect x="40" y="98" width="70" height="40" rx="3" fill="#1D4A3C"/>
+<rect x="126" y="130" width="70" height="40" rx="3" fill="#F1EADC"/>
+<rect x="40" y="168" width="70" height="40" rx="3" fill="#F1EADC"/>
+<rect x="126" y="200" width="70" height="40" rx="3" fill="#0C2620"/>
+</g>
+<use href="#play" x="71" y="48"/><use href="#play" x="71" y="118"/>
+<g fill="#12352B" opacity=".4"><rect x="134" y="70" width="44" height="3"/><rect x="134" y="78" width="50" height="3"/><rect x="134" y="140" width="40" height="3"/><rect x="134" y="148" width="48" height="3"/><rect x="48" y="178" width="46" height="3"/><rect x="48" y="194" width="40" height="3"/></g>
+<rect x="134" y="86" width="40" height="4" fill="#EEE04A"/><rect x="48" y="185" width="54" height="5" fill="#EEE04A"/>
+<g fill="#EEE04A"><rect x="134" y="210" width="40" height="3"/><rect x="134" y="218" width="30" height="3" opacity=".6"/><rect x="134" y="226" width="44" height="3" opacity=".6"/></g>
+<path d="M110 48L126 80L110 118L126 150L110 188L126 220Q170 232 200 214L220 186" fill="none" stroke="#E2553A" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M216 190L246 152" stroke="#E8E2D4" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M248 158L300 128L314 152L258 178Z" fill="#F1EADC"/>
+<ellipse cx="242" cy="166" rx="12" ry="9" fill="#C08A6A" transform="rotate(-35 242 166)"/>
+<path d="M280 64L370 56L382 172L292 182Z" fill="#D8C7A3" stroke="#0C2620" stroke-width="1.5"/>
+<path d="M287 72L297 174" stroke="#E2553A" stroke-width="3" stroke-dasharray="6 6"/>
+<g font-family="Caveat,cursive" font-weight="700"><text x="310" y="126" font-size="30" fill="#12352B" transform="rotate(-6 330 120)">yours</text><text x="200" y="40" font-size="19" fill="#EEE04A">red thread</text><text x="324" y="226" font-size="17" fill="#EEE04A" text-anchor="end">slides to you</text></g>
+<path d="M336 190v36" stroke="#EEE04A" stroke-width="2.5"/>
+<path d="M328 218l8 10 8-10" fill="none" stroke="#EEE04A" stroke-width="2.5"/>
+</symbol>
+
+<symbol id="f5" viewBox="0 0 400 250">
+<rect width="400" height="250" fill="#12352B"/>
+<path d="M310 38h40l50 212H250z" fill="url(#cone)"/>
+<line x1="330" y1="0" x2="330" y2="22" stroke="#0C2620" stroke-width="2"/>
+<path d="M318 22h24l8 16h-40z" fill="#D8C7A3"/>
+<path d="M262 96Q278 86 294 94L300 170L266 170Z" fill="#F1EADC"/>
+<use href="#hd" x="276" y="78"/>
+<path d="M30 160H370L400 250H0Z" fill="#D8C7A3"/>
+<path d="M150 176L204 170L204 214L142 220Z" fill="#F1EADC" stroke="#0C2620" stroke-width="1"/>
+<path d="M204 170L258 176L266 220L204 214Z" fill="#F1EADC" stroke="#0C2620" stroke-width="1"/>
+<rect x="156" y="180" width="40" height="24" fill="#1D4A3C"/>
+<path d="M172 186L182 192L172 198Z" fill="#EEE04A"/>
+<g fill="#12352B" opacity=".4"><rect x="212" y="182" width="40" height="3"/><rect x="212" y="190" width="34" height="3"/><rect x="212" y="198" width="42" height="3"/></g>
+<path d="M266 104L250 146L232 182" fill="none" stroke="#F1EADC" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="231" cy="183" r="4" fill="#C08A6A"/>
+<g transform="rotate(8 310 199)"><rect x="290" y="186" width="40" height="26" rx="2" fill="#F1EADC" stroke="#E2553A" stroke-width="2"/><circle cx="302" cy="199" r="6" fill="#E2553A"/><path d="M299 196l6 6M305 196l-6 6" stroke="#F1EADC" stroke-width="1.6"/><rect x="312" y="194" width="14" height="3" fill="#12352B" opacity=".4"/><rect x="312" y="201" width="10" height="3" fill="#12352B" opacity=".4"/></g>
+<rect x="346" y="176" width="40" height="26" rx="2" fill="#EEE04A" stroke="#12352B" stroke-width="1.5" transform="rotate(-6 366 189)"/>
+<path d="M352 172Q336 160 324 178" fill="none" stroke="#12352B" stroke-width="1.6" stroke-dasharray="3 3"/>
+<path d="M322 170l2 9 8-4" fill="none" stroke="#12352B" stroke-width="1.6"/>
+<path d="M-10 250Q0 196 58 190Q118 186 136 250Z" fill="#0C2620"/>
+<circle cx="66" cy="160" r="32" fill="#0C2620"/>
+<g font-family="Caveat,cursive" font-weight="700" font-size="19"><text x="104" y="128" fill="#EEE04A">you</text><text x="352" y="226" fill="#12352B" text-anchor="middle">an easier one,</text><text x="352" y="243" fill="#12352B" text-anchor="middle">swapped in</text></g>
+</symbol>
+</svg>
+
+<header class="hero band">
+<div class="wrap">
+<p class="hand" style="color:var(--hi)">Storyboard v1 · 17 December 2026</p>
+<h1 style="margin-top:12px">Lysley scroll scene</h1>
+<p class="lede">One woman, one worktable, five chapters. She is Lysley: she digs out the buried explanations, reads them all, cuts out the best minutes, stitches them into your course, then pulls up a chair and learns beside you. It plays behind the copy from the hero down to the footer, in our own deep green, paper, highlighter yellow and red thread.</p>
+<ul class="strip">
+<li><a href="#buried"><svg viewBox="0 0 400 250" role="img" aria-label="Sketch: a woman digging a glowing card out of a pile of source cards"><use href="#f1"/></svg><span>Buried</span><small>She digs out the one that clicks</small></a></li>
+<li><a href="#reads"><svg viewBox="0 0 400 250" role="img" aria-label="Sketch: the woman at a table reading a stream of cards through a lens"><use href="#f2"/></svg><span>Reads</span><small>Reads every source like a researcher</small></a></li>
+<li><a href="#cut"><svg viewBox="0 0 400 250" role="img" aria-label="Sketch: top-down view of a filmstrip being cut with scissors"><use href="#f3"/></svg><span>Cut</span><small>Cuts out the best minutes</small></a></li>
+<li><a href="#stitched"><svg viewBox="0 0 400 250" role="img" aria-label="Sketch: kept pieces sewn together with red thread, and a booklet marked yours"><use href="#f4"/></svg><span>Stitched</span><small>Sews them into one course</small></a></li>
+<li><a href="#learn"><svg viewBox="0 0 400 250" role="img" aria-label="Sketch: the woman beside the learner, pointing at an open booklet and swapping a practice card"><use href="#f5"/></svg><span>Learn</span><small>Sits beside you and adapts</small></a></li>
+</ul>
+<div class="dec">
+<div><p class="hand">Decide 1</p><h3 style="margin-top:6px">Who she is</h3><p><b>Recommended: she is Lysley.</b> She does steps 1 to 4 for you, then sits beside you in step 5. If she's the student instead, she spends three chapters watching.</p></div>
+<div><p class="hand">Decide 2</p><h3 style="margin-top:6px">Where she comes from</h3><p><b>Recommended: a licensed realistic character we animate ourselves.</b> Commissioning gets closest to illoca-level realism but costs the most. The free route works for the blockout but looks less real. <a href="#woman" style="color:inherit">Options below.</a></p></div>
+<div><p class="hand">Decide 3</p><h3 style="margin-top:6px">Colour</h3><p><b>Recommended: keep highlighter yellow and red thread on deep green.</b> They're already Lysley's colours and look nothing like illoca's blue. Pink would mean recolouring the whole prototype too.</p></div>
+</div>
+</div>
+</header>
+
+<nav class="scroll" aria-label="Sections">
+<a href="#line">The line</a><a href="#buried">Buried</a><a href="#reads">Reads</a><a href="#cut">Cut</a><a href="#stitched">Stitched</a><a href="#learn">Learn</a><a href="#cast">Cast and props</a><a href="#woman">The woman</a><a href="#build">Build plan</a>
+</nav>
+
+<section class="band" id="line">
+<div class="wrap">
+<h2>The same craft as illoca's scene, with nothing of theirs in it</h2>
+<p class="note">Recolouring their scene wouldn't make it ours. Their models, drawings, shaders and layout belong to them whatever colour they are. So we match their quality and build every piece ourselves.</p>
+<div class="two">
+<div><h3>What we match</h3><ul><li>A realistic woman doing real work, not an icon or a mascot</li><li>Real materials: paper fibre, ink, thread, a wooden table</li><li>A camera that moves as you scroll, one continuous shot</li><li>Soft light from a single lamp, and film grain</li><li>A 3D world behind the copy, from the hero to the footer</li></ul></div>
+<div><h3>What we make ourselves</h3><ul><li>Every model, texture, drawing and shader</li><li>The story: digging, reading, cutting, sewing, teaching</li><li>How each chapter is staged and framed</li><li>The palette: deep green, paper, highlighter yellow, red thread</li><li>The source cards, lens and thread already in our prototype</li></ul></div>
+</div>
+</div>
+</section>
+
+<section class="band ch" id="buried">
+<div class="wrap">
+<svg class="frame" viewBox="0 0 400 250" role="img" aria-label="Storyboard frame for Buried: a pile of source cards under a desk lamp, the woman kneeling at its edge reaching for one glowing yellow card"><use href="#f1"/></svg>
+<div>
+<p class="hand">Step 1</p>
+<h2 style="margin-top:6px">Buried</h2>
+<p class="say">The best explanations already exist. They're just buried.</p>
+<p class="intro">Before this, the hero shows the whole room: her at an empty table under the lamp, and the first cards starting to fall.</p>
+<div class="beats">
+<div class="beat"><div><div class="rng"><i style="left:0;width:33%"></i></div><b>Scroll 0–33%</b></div><p>Cards rain down through the dark room and pile up on the worktable until it's gone: ads, listicles, hour-long lectures.</p></div>
+<div class="beat"><div><div class="rng"><i style="left:33%;width:34%"></i></div><b>Scroll 33–66%</b></div><p>The camera comes down to her. She's kneeling at the edge of the pile with her sleeves rolled up, digging with both hands while cards slide off around her.</p></div>
+<div class="beat"><div><div class="rng"><i style="left:66%;width:34%"></i></div><b>Scroll 66–100%</b></div><p>Deep in the pile, one card glows yellow. She reaches in, pulls it out and holds it up to the lamp: the explanation that makes it click.</p></div>
+</div>
+<dl class="meta"><dt>Camera</dt><dd>Starts high above the pile and cranes down to her eye level</dd><dt>New props</dt><dd>The pile of source cards, the desk lamp, the glowing card</dd><dt>On screen</dt><dd><span class="pill">Too many tabs · not enough learning</span></dd></dl>
+</div>
+</div>
+</section>
+
+<section class="band ch" id="reads">
+<div class="wrap">
+<svg class="frame" viewBox="0 0 400 250" role="img" aria-label="Storyboard frame for Reads: the woman seated at a table, reading a card through a lens as a stream of cards arcs past her, a grade tag on the card"><use href="#f2"/></svg>
+<div>
+<p class="hand">Step 2</p>
+<h2 style="margin-top:6px">Reads</h2>
+<p class="say">Lysley reads all of it, like a researcher would.</p>
+<div class="beats">
+<div class="beat"><div><div class="rng"><i style="left:0;width:33%"></i></div><b>Scroll 0–33%</b></div><p>She sits down at the long table. The pile lifts off and becomes a stream of cards flowing past her, one after another.</p></div>
+<div class="beat"><div><div class="rng"><i style="left:33%;width:34%"></i></div><b>Scroll 33–66%</b></div><p>She reads each one as it passes. She scrubs through a video with a fingertip, flips through a paper, and scans a forum thread through her reading lens.</p></div>
+<div class="beat"><div><div class="rng"><i style="left:66%;width:34%"></i></div><b>Scroll 66–100%</b></div><p>She taps each card and a grade tag stamps onto it for accuracy, clarity and level. The counter in the corner climbs into the thousands.</p></div>
+</div>
+<dl class="meta"><dt>Camera</dt><dd>Over her shoulder, dollying slowly along the table with the stream</dd><dt>New props</dt><dd>Reading lens (already in the prototype), grade tags, the chair</dd><dt>On screen</dt><dd><span class="pill">Read 1,284 sources for this course</span></dd></dl>
+</div>
+</div>
+</section>
+
+<section class="band ch" id="cut">
+<div class="wrap">
+<svg class="frame" viewBox="0 0 400 250" role="img" aria-label="Storyboard frame for Cut: top-down view of the table, a filmstrip with a highlighted kept section, scissors cutting it, offcuts falling off the edge"><use href="#f3"/></svg>
+<div>
+<p class="hand">Step 3</p>
+<h2 style="margin-top:6px">Cut</h2>
+<p class="say">Lysley keeps only the best of whatever there is.</p>
+<div class="beats">
+<div class="beat"><div><div class="rng"><i style="left:0;width:33%"></i></div><b>Scroll 0–33%</b></div><p>The video cards unroll into filmstrips across the table, and the articles unfold into long sheets.</p></div>
+<div class="beat"><div><div class="rng"><i style="left:33%;width:34%"></i></div><b>Scroll 33–66%</b></div><p>She runs a yellow highlighter over the best minutes and paragraphs, then cuts them out with scissors.</p></div>
+<div class="beat"><div><div class="rng"><i style="left:66%;width:34%"></i></div><b>Scroll 66–100%</b></div><p>Each kept piece gets a small tag with its creator's name. She sweeps the offcuts off the edge of the table and they fall out of frame.</p></div>
+</div>
+<dl class="meta"><dt>Camera</dt><dd>Straight down from above, like standing over an editor's bench. Only her hands and the table are in shot.</dd><dt>New props</dt><dd>Filmstrips, article sheets, highlighter, scissors, credit tags, a bin under the table</dd><dt>On screen</dt><dd><span class="pill">Kept 6 · skipped 1,278</span></dd></dl>
+</div>
+</div>
+</section>
+
+<section class="band ch" id="stitched">
+<div class="wrap">
+<svg class="frame" viewBox="0 0 400 250" role="img" aria-label="Storyboard frame for Stitched: six kept pieces joined by red thread, a hand with a needle, and a bound booklet marked yours sliding toward the viewer"><use href="#f4"/></svg>
+<div>
+<p class="hand">Step 4</p>
+<h2 style="margin-top:6px">Stitched</h2>
+<p class="say">Lysley stitches it all into one course. It's yours.</p>
+<div class="beats">
+<div class="beat"><div><div class="rng"><i style="left:0;width:33%"></i></div><b>Scroll 0–33%</b></div><p>She lays the six kept pieces out in the order you'll learn them.</p></div>
+<div class="beat"><div><div class="rng"><i style="left:33%;width:34%"></i></div><b>Scroll 33–66%</b></div><p>She threads a needle with red thread and sews the pieces together along one edge, so each one hands off to the next.</p></div>
+<div class="beat"><div><div class="rng"><i style="left:66%;width:34%"></i></div><b>Scroll 66–100%</b></div><p>She folds them into a booklet, writes your name on the cover and slides it across the table to you.</p></div>
+</div>
+<dl class="meta"><dt>Camera</dt><dd>Close on her hands, then a slow push-in as the booklet slides toward the lens</dd><dt>New props</dt><dd>Needle, red thread as a real 3D strand, the course booklet</dd><dt>On screen</dt><dd><span class="pill">6 pieces · 41 min with practice</span></dd></dl>
+</div>
+</div>
+</section>
+
+<section class="band ch" id="learn">
+<div class="wrap">
+<svg class="frame" viewBox="0 0 400 250" role="img" aria-label="Storyboard frame for Learn: from behind the learner's head, the woman sits at the table pointing at the open booklet while a wrong practice card is swapped for an easier yellow one"><use href="#f5"/></svg>
+<div>
+<p class="hand">Step 5</p>
+<h2 style="margin-top:6px">Learn</h2>
+<p class="say">Learn with Lysley by your side, helping you adapt as you go.</p>
+<div class="beats">
+<div class="beat"><div><div class="rng"><i style="left:0;width:33%"></i></div><b>Scroll 0–33%</b></div><p>The camera settles into your seat at the table. She pulls up a chair beside you and opens the booklet to the first clip.</p></div>
+<div class="beat"><div><div class="rng"><i style="left:33%;width:34%"></i></div><b>Scroll 33–66%</b></div><p>You get a practice question wrong and the card turns red. She taps it, picks an easier card off the table and swaps it in, and the red thread re-routes around it.</p></div>
+<div class="beat"><div><div class="rng"><i style="left:66%;width:34%"></i></div><b>Scroll 66–100%</b></div><p>She nods you on to the next page. The lamp warms up and the scene settles behind the waitlist and the footer.</p></div>
+</div>
+<dl class="meta"><dt>Camera</dt><dd>From behind your shoulder, ending on the two of you side by side</dd><dt>New props</dt><dd>Practice cards, the open booklet, a second chair</dd><dt>On screen</dt><dd><span class="pill">On lesson 3 of 6 · adapted twice</span></dd></dl>
+</div>
+</div>
+</section>
+
+<section class="band" id="cast">
+<div class="wrap">
+<h2>Most of the props are already in the prototype or are simple to model</h2>
+<p class="note">The woman is the one hard piece. Everything else is either already built in our Three.js prototype or is a simple object to model in Blender.</p>
+<table class="stack">
+<thead><tr><th>Piece</th><th>Status</th><th>How we get it</th></tr></thead>
+<tbody>
+<tr><td>The woman, rigged, with five animation clips</td><td>New</td><td>See the options below. Clips: dig, read, cut, sew, sit beside.</td></tr>
+<tr><td>Source cards (videos, blogs, papers, forums, ads)</td><td><mark>Already ours</mark></td><td>Built in the prototype as textured cards. They get a paper thickness and slight curl.</td></tr>
+<tr><td>Reading lens</td><td><mark>Already ours</mark></td><td>The prototype's lens, placed in her hand</td></tr>
+<tr><td>Red thread</td><td><mark>Already ours</mark></td><td>The prototype already draws it. Here it becomes a 3D strand that follows her needle.</td></tr>
+<tr><td>Worktable, two chairs, desk lamp, bin</td><td>New</td><td>Simple models in Blender with the lighting baked into their textures</td></tr>
+<tr><td>Filmstrips and long article sheets</td><td>New</td><td>Generated in code from the card textures</td></tr>
+<tr><td>Highlighter, scissors, needle</td><td>New</td><td>Small Blender models</td></tr>
+<tr><td>The course booklet</td><td>New</td><td>Blender model. Its cover texture carries the learner's name.</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<section class="band ch" id="woman" style="background:var(--bg2)">
+<div class="wrap" style="display:block">
+<h2>The woman decides how real the whole scene feels</h2>
+<p class="note">Realistic people are the hardest thing to do live in a browser. Whatever we pick, the licence has to allow serving her on a public web page, because a site's 3D files can be downloaded by anyone who visits.</p>
+<div class="opts">
+<div><h3>Commission her</h3><p>A character artist builds her and an animator does the five clips. This gets closest to illoca-level realism and costs the most.</p></div>
+<div><h3>License her, animate her ourselves <mark>Recommended</mark></h3><p>Buy a realistic, rigged character whose licence allows web use. We film ourselves doing each action and turn the footage into animation with a video-to-motion tool. Mid cost.</p></div>
+<div><h3>Build her free</h3><p>MakeHuman's Blender add-on (MPFB) makes characters you can use commercially, and there are free animation libraries for the basic moves. It costs nothing but looks less real. Good enough for the blockout either way.</p></div>
+</div>
+<p class="note">Fallback if she doesn't look real enough live: render her chapters in Blender and play them as image sequences behind the live cards. That's more realistic, but the camera can't change.</p>
+</div>
+</section>
+
+<section class="band" id="build">
+<div class="wrap">
+<h2>Build it in six steps, starting with a grey-box blockout</h2>
+<ol class="build">
+<li><h3>Block it out</h3><p>Grey boxes, a stand-in mannequin and the camera path for all five chapters in Blender, timed to the scroll. <em>Needs the Blender MCP connected, so I can build and adjust it directly.</em></p></li>
+<li><h3>Lock the woman</h3><p>Pick an option above, then animate the five clips. The blockout timings tell us how long each clip runs.</p></li>
+<li><h3>Model the props</h3><p>Table, chairs, lamp, booklet and tools. Bake the lamp light into their textures so the browser doesn't have to work it out live.</p></li>
+<li><h3>Compress for the web</h3><p>Models as GLB with Draco compression, textures as KTX2. <em>Targets: the whole scene under 8 MB, and 60 fps on a mid-range laptop.</em></p></li>
+<li><h3>Wire it into the prototype</h3><p>The chapters become hero → buried → reads → cut → stitched → learn. The scroll position drives the camera and how far through her animation she is.</p></li>
+<li><h3>Make it work on phones</h3><p>Lighter textures. If a phone can't hold a smooth frame rate, show one still per chapter instead.</p></li>
+</ol>
+<p class="foot" style="margin-top:40px">The sketch frames are rough guides for staging and timing, not final art. The on-screen counts are sample copy from the current prototype.</p>
+</div>
+</section>
+
+</body>
+</html>

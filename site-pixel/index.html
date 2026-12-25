@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lysley pixel site</title>
+<meta name="claude:search" content="Pixel-art landing page draft for Lysley, a learning system that finds the best minutes of videos, blogs and papers and stitches them into one course. Scrolling plays a pixel film on a white page: a globe of web pages falls into a heap, a lens grades the pages, scissors trim the best parts, a needle sews them into a booklet, and a flower grows from the open book. Headlines are drawn as pixel type, with a how-it-works grid, an open letter, an FAQ and a cursor-reactive pixel wordmark.">
+<meta name="description" content="Lysley is a learning system for students, powered by search intelligence.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500&family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light;
+  --bg:#FCFCFA;--ink:#18191B;--body:#5B5E62;--mute:#8F908B;--line:#ECEBE5;--deep:#12352B;--gold:#F9DA55;--btn:#1C1D20;
+  --sans:"Geist",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --gut:max(20px,5vw);
+}
+:root[data-theme=dark],:root[data-theme=light]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg);scroll-padding-top:96px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:clip}
+::selection{background:var(--gold);color:var(--ink)}
+a{color:inherit}
+canvas{display:block;image-rendering:pixelated}
+button,input{font:inherit;color:inherit}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-radius:6px}
+
+/* pixel type: real text until the canvas is ready */
+.px{margin:0;font-family:Fraunces,Georgia,serif;font-weight:500;font-size:clamp(34px,4vw,58px);line-height:1.08;letter-spacing:-.01em}
+.px .dim{color:#ADADA8}
+.px.pxready{line-height:0}
+
+/* nav: a floating pill, like a toolbar */
+.nav{position:fixed;z-index:50;top:16px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:7px;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 1px 2px rgba(24,25,27,.04),0 10px 30px rgba(24,25,27,.07);max-width:calc(100vw - 24px)}
+.logo{display:flex;align-items:center;gap:8px;padding:0 10px 0 8px;height:40px;text-decoration:none;font-weight:600;font-size:16px;letter-spacing:-.01em}
+.logo canvas{width:24px;height:24px}
+.nav nav{display:flex}
+.nav nav a{display:flex;align-items:center;height:40px;padding:0 13px;text-decoration:none;font-size:15px;font-weight:500;color:#2A2B2E;border-radius:10px}
+.nav nav a:hover{background:#F3F3EF}
+.btn{display:inline-flex;align-items:center;gap:10px;height:44px;padding:0 10px 0 18px;border:0;border-radius:11px;background:var(--btn);color:#fff;font-size:15px;font-weight:500;text-decoration:none;cursor:pointer;white-space:nowrap;transition:background .2s}
+.btn:hover{background:#000}
+.chev{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;border:1.5px solid rgba(255,255,255,.42)}
+.chev svg{width:5px;height:8px;transition:transform .3s steps(3)}
+.btn:hover .chev svg{transform:translateX(2px)}
+@media (max-width:760px){.nav nav{display:none}.nav{gap:2px}}
+
+/* ---------- film ---------- */
+#film{position:relative;height:900vh}
+.pin{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
+#stage{position:absolute;left:0;top:0}
+.pin.lensing{cursor:none}
+.copy{position:absolute;left:56vw;width:min(36vw,540px);top:0;bottom:0;display:grid;align-items:center;pointer-events:none}
+.ch{grid-area:1/1;pointer-events:none}
+.ch.on{pointer-events:auto}
+.ch .px{font-size:clamp(32px,3.5vw,54px)}
+.ch .fade{opacity:0;transform:translateY(6px);transition:opacity .35s steps(4),transform .35s steps(4)}
+.ch.on .fade{opacity:1;transform:none;transition:opacity .6s steps(6) .35s,transform .6s steps(6) .35s}
+.ch p{margin:22px 0 0;max-width:34em;color:var(--body);font-size:17px;line-height:1.6}
+.hero .px{font-size:clamp(40px,4.6vw,72px)}
+.hero p{font-size:17.5px;max-width:31em}
+.ch .btn{margin-top:26px}
+
+.join{display:flex;gap:8px;margin-top:28px;max-width:460px}
+.join input{flex:1;height:48px;padding:0 16px;border:1px solid #E2E1DB;border-radius:12px;background:#fff;font-size:16px;outline:none;transition:border-color .2s}
+.join input:focus{border-color:var(--ink)}
+.join .btn{height:48px;margin:0}
+.fine{margin-top:12px;font-size:13.5px;color:var(--mute)}
+.join.err input{border-color:#E9694A}
+.msg:empty{display:none}
+
+.cards{position:absolute;width:296px;left:var(--cx,60vw);top:var(--cy,60vh);pointer-events:none}
+.card{position:absolute;left:0;top:0;width:100%;display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:center;padding:11px 14px 11px 11px;background:#fff;border:1px solid rgba(24,25,27,.07);border-radius:15px;box-shadow:0 1px 2px rgba(24,25,27,.04),0 12px 28px rgba(24,25,27,.08);opacity:0;transform:translateY(calc(var(--i,0) * 64px + 10px));transition:transform .55s cubic-bezier(.2,.8,.2,1),opacity .3s steps(3)}
+.card.on{opacity:1;transform:translateY(calc(var(--i,0) * 64px))}
+.icw{display:grid;place-items:center;width:40px;height:40px;border-radius:10px;background:#FAFAF7;box-shadow:inset 0 0 0 1px var(--line)}
+.icw canvas{width:32px;height:32px}
+.card b{display:block;font-size:14px;font-weight:600;line-height:1.3}
+.card span{display:block;font-size:13px;color:var(--body);line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card time{align-self:start;font-size:13px;color:var(--mute);padding-top:1px}
+.card .tag{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:6px;background:#EAF4EC;color:#2E6B4A;font-size:12px;font-weight:600;vertical-align:1px}
+
+.prog{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);display:flex;align-items:center;gap:2px;padding:4px 14px 4px 6px;background:#fff;border:1px solid var(--line);border-radius:14px;opacity:0;pointer-events:none;transition:opacity .4s steps(4)}
+.prog.on{opacity:1;pointer-events:auto}
+.prog button{width:30px;height:36px;border:0;padding:0;background:none;cursor:pointer;display:grid;place-items:center}
+.prog button::before{content:"";width:10px;height:10px;background:#E3E2DC;transition:background .2s steps(2)}
+.prog button.done::before{background:var(--ink)}
+.prog button.cur::before{background:var(--gold);box-shadow:0 0 0 2px var(--ink)}
+.prog span{margin-left:8px;font-size:13.5px;font-weight:500;min-width:62px}
+.hint{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;font-size:13.5px;color:var(--mute);transition:opacity .4s steps(4)}
+.hint i{width:8px;height:10px;background:currentColor;clip-path:polygon(25% 0,75% 0,75% 50%,100% 50%,100% 62.5%,87.5% 62.5%,87.5% 75%,75% 75%,75% 87.5%,62.5% 87.5%,62.5% 100%,37.5% 100%,37.5% 87.5%,25% 87.5%,25% 75%,12.5% 75%,12.5% 62.5%,0 62.5%,0 50%,25% 50%);animation:bob 1.2s steps(2) infinite}
+.hint.off{opacity:0}
+@keyframes bob{50%{transform:translateY(3px)}}
+
+@media (max-width:859px){
+  .copy{left:var(--gut);right:var(--gut);width:auto;top:auto;bottom:84px;height:auto;align-items:end}
+  .ch .px{font-size:clamp(28px,7.4vw,40px)}
+  .hero .px{font-size:clamp(32px,9vw,46px)}
+  .ch p{font-size:15.5px;margin-top:14px}
+  .hero p{display:none}
+  .join{flex-direction:column}
+  .join .btn{justify-content:space-between}
+  .cards{display:none}
+  .prog{bottom:18px}
+}
+
+/* ---------- sections ---------- */
+.band{padding:clamp(96px,13vw,180px) var(--gut)}
+.wrap{max-width:1240px;margin:0 auto}
+.lede{margin:20px 0 0;font-size:17px;color:var(--body);max-width:28em}
+
+#how .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(40px,6vw,96px);align-items:start}
+#how .head{position:sticky;top:120px}
+.steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:56px 40px}
+.steps li{padding-top:22px;border-top:1px solid var(--line)}
+.steps canvas{width:96px;height:96px;margin:0 0 18px -6px}
+.steps h3{margin:0;font-size:18px;font-weight:600;letter-spacing:-.01em;line-height:1.3}
+.steps p{margin:8px 0 0;font-size:15.5px;color:var(--body)}
+@media (max-width:859px){#how .wrap{grid-template-columns:1fr}#how .head{position:static}}
+@media (max-width:540px){.steps{grid-template-columns:1fr;gap:40px}}
+
+#letter{background:#F6F5F1;border-block:1px solid var(--line)}
+#letter .wrap{max-width:720px}
+.tabsbar{display:flex;flex-direction:column;gap:12px;margin-bottom:56px}
+#tabsRow{width:100%}
+#tabsLabel{font-size:13.5px;color:var(--mute);font-variant-numeric:tabular-nums}
+#letter .px{font-size:clamp(28px,3.1vw,42px)}
+.letter{margin-top:40px}
+.letter p{margin:0 0 22px;font-size:clamp(17px,1.5vw,19px);line-height:1.68;color:#34363A}
+.letter mark{color:inherit;background:linear-gradient(var(--gold),var(--gold)) no-repeat 0 82%/0% 38%;transition:background-size .9s steps(9)}
+.letter mark.lit{background-size:100% 38%}
+.sig{display:flex;align-items:center;gap:12px;margin-top:36px;font-weight:500}
+.sig canvas{width:27px;height:24px}
+
+#faq .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(40px,6vw,96px)}
+.mail{display:inline-flex;margin-top:24px;font-size:15px;color:var(--body)}
+.qa{border-top:1px solid var(--line)}
+.qa:last-child{border-bottom:1px solid var(--line)}
+.qa button{display:flex;justify-content:space-between;align-items:center;gap:20px;width:100%;min-height:68px;padding:18px 0;border:0;background:none;text-align:left;font-size:17.5px;font-weight:500;cursor:pointer}
+.qa .pl{flex:none;position:relative;width:14px;height:14px}
+.qa .pl::before,.qa .pl::after{content:"";position:absolute;background:var(--ink)}
+.qa .pl::before{left:0;top:6px;width:14px;height:2px}
+.qa .pl::after{left:6px;top:0;width:2px;height:14px;transition:transform .3s steps(3)}
+.qa.open .pl::after{transform:scaleY(0)}
+.qa .a{display:grid;grid-template-rows:0fr;transition:grid-template-rows .4s cubic-bezier(.2,.8,.2,1)}
+.qa.open .a{grid-template-rows:1fr}
+.qa .a>div{overflow:hidden}
+.qa .a p{margin:0;padding:0 40px 24px 0;color:var(--body);font-size:16px;max-width:38em}
+@media (max-width:859px){#faq .wrap{grid-template-columns:1fr}}
+
+footer{padding:clamp(96px,12vw,160px) var(--gut) 28px;text-align:center}
+footer .px{font-size:clamp(34px,4.2vw,60px)}
+footer .join{margin:30px auto 0}
+footer .fine{text-align:center}
+#markWrap{position:relative;margin:clamp(64px,9vw,120px) auto 0;max-width:1240px}
+#mark{margin:0 auto;touch-action:pan-y}
+.foot{max-width:1240px;margin:40px auto 0;padding-top:22px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 28px;font-size:14px;color:var(--mute)}
+.foot nav{display:flex;flex-wrap:wrap;gap:6px 22px}
+.foot a{text-decoration:none;color:var(--body)}
+.foot a:hover{color:var(--ink)}
+@media (max-width:540px){footer .join{flex-direction:column}}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+
+<header class="nav" id="nav">
+  <a class="logo" href="#top" aria-label="Lysley, back to top"><canvas class="ic" data-ic="mark" aria-hidden="true"></canvas>lysley</a>
+  <nav aria-label="Sections">
+    <a href="#film">Story</a>
+    <a href="#how">How it works</a>
+    <a href="#letter">Letter</a>
+    <a href="#faq">FAQ</a>
+  </nav>
+  <a class="btn" href="#join">Join the waitlist <span class="chev" aria-hidden="true"><svg viewBox="0 0 5 8" shape-rendering="crispEdges" fill="#fff"><path d="M0 0h2v1H0zM1 1h2v1H1zM2 2h2v1H2zM3 3h2v2H3zM2 5h2v1H2zM1 6h2v1H1zM0 7h2v1H0z"/></svg></span></a>
+</header>
+
+<main id="top">
+<section id="film" aria-label="What Lysley does, told in five steps">
+  <div class="pin" id="pin">
+    <canvas id="stage" aria-hidden="true"></canvas>
+
+    <div class="copy">
+      <div class="ch hero" data-c="0">
+        <h1 class="px" data-fs="18" data-start="0">Learn from the internet's best minutes.</h1>
+        <p class="fade">Lysley is a learning system for students, powered by search intelligence. It reads thousands of videos, blogs and research papers, keeps the parts that explain it best, and stitches them into one course made for you.</p>
+        <form class="join fade" novalidate>
+          <label class="sr" for="email1">Email address</label>
+          <input id="email1" type="email" name="email" placeholder="you@college.edu" autocomplete="email" required>
+          <button class="btn" type="submit">Join the waitlist <span class="chev" aria-hidden="true"><svg viewBox="0 0 5 8" shape-rendering="crispEdges" fill="#fff"><path d="M0 0h2v1H0zM1 1h2v1H1zM2 2h2v1H2zM3 3h2v2H3zM2 5h2v1H2zM1 6h2v1H1zM0 7h2v1H0z"/></svg></span></button>
+        </form>
+        <div class="fine fade msg-host"><span class="msg" aria-live="polite"></span><span class="note">Early access opens in waves. Be in the first one.</span></div>
+      </div>
+
+      <article class="ch" data-c="1">
+        <h2 class="px" data-fs="17" data-start="0">The best explanations already exist. <span class="dim">They're just buried.</span></h2>
+        <p class="fade">Somewhere there's a six-minute video that makes it click, a blog post that nails the intuition, and a paper that says it precisely. Between you and them: ads, listicles and hour-long lectures. Most people give up on page one.</p>
+      </article>
+      <article class="ch" data-c="2">
+        <h2 class="px" data-fs="17" data-start="0">Lysley reads all of it, <span class="dim">like a researcher would.</span></h2>
+        <p class="fade">Videos, blogs, Substack, research papers, and what people say about them in comments and threads. Every explanation is graded on accuracy, clarity and level, with you in mind.</p>
+      </article>
+      <article class="ch" data-c="3">
+        <h2 class="px" data-fs="17" data-start="0">It keeps only the best <span class="dim">of what's out there.</span></h2>
+        <p class="fade">Not whole videos. Not whole articles. The four minutes that explain it best and the three paragraphs that make it stick, each one credited and linked back to whoever made it.</p>
+      </article>
+      <article class="ch" data-c="4">
+        <h2 class="px" data-fs="17" data-start="0">Stitched into one course. <span class="dim">It's yours.</span></h2>
+        <p class="fade">In the order you need, at your level, joined so one teacher hands off cleanly to the next. Notes and practice are built from the same sources.</p>
+      </article>
+      <article class="ch" data-c="5">
+        <h2 class="px" data-fs="17" data-start="0">Learn with Lysley <span class="dim">by your side.</span></h2>
+        <p class="fade">When something doesn't click, Lysley notices. It swaps in a gentler explanation, adds practice where you need it, and adjusts the path as you go.</p>
+        <a class="btn fade" href="#join">Join the waitlist <span class="chev" aria-hidden="true"><svg viewBox="0 0 5 8" shape-rendering="crispEdges" fill="#fff"><path d="M0 0h2v1H0zM1 1h2v1H1zM2 2h2v1H2zM3 3h2v2H3zM2 5h2v1H2zM1 6h2v1H1zM0 7h2v1H0z"/></svg></span></a>
+      </article>
+    </div>
+
+    <div class="cards" id="cards" aria-hidden="true">
+      <div class="card" data-c="1"><span class="icw"><canvas class="ic" data-ic="tabs"></canvas></span><div><b>40 tabs open</b><span>None of them explain it yet.</span></div><time>2:04 AM</time></div>
+      <div class="card" data-c="2"><span class="icw"><canvas class="ic" data-ic="lens"></canvas></span><div><b>Read <i id="cnt" style="font-style:normal">0</i> sources</b><span>Graded on accuracy, clarity and level.</span></div><time>2:05 AM</time></div>
+      <div class="card" data-c="3"><span class="icw"><canvas class="ic" data-ic="cut"></canvas></span><div><b>Kept 6<em class="tag" style="font-style:normal">best</em></b><span>Skipped 1,278 that didn't make the cut.</span></div><time>2:06 AM</time></div>
+      <div class="card" data-c="4"><span class="icw"><canvas class="ic" data-ic="book"></canvas></span><div><b>Your course is ready</b><span>6 pieces · 41 min with practice.</span></div><time>2:06 AM</time></div>
+      <div class="card" data-c="5"><span class="icw"><canvas class="ic" data-ic="flower"></canvas></span><div><b>Lesson 3 of 6</b><span>Adapted twice, at your pace.</span></div><time>9:12 AM</time></div>
+    </div>
+
+    <div class="prog" id="prog" aria-label="Story progress">
+      <button type="button" data-c="1" aria-label="Buried"></button>
+      <button type="button" data-c="2" aria-label="Reads"></button>
+      <button type="button" data-c="3" aria-label="Cut"></button>
+      <button type="button" data-c="4" aria-label="Stitched"></button>
+      <button type="button" data-c="5" aria-label="Learn"></button>
+      <span id="progLabel">Buried</span>
+    </div>
+    <div class="hint" id="hint" aria-hidden="true"><i></i>Scroll to watch Lysley work</div>
+  </div>
+</section>
+
+<section id="how" class="band" aria-labelledby="how-h">
+  <div class="wrap">
+    <div class="head">
+      <h2 class="px" id="how-h" data-fs="17" data-reveal="view">From one sentence <span class="dim">to your course.</span></h2>
+      <p class="lede">Six steps and zero tabs. This is what using Lysley looks like, from the first sentence to the first lesson.</p>
+    </div>
+    <ol class="steps">
+      <li><canvas class="ic" data-ic="ask" aria-hidden="true"></canvas><h3>Tell it what you want to learn</h3><p>A goal, a reason, a deadline, and how much time you have each day.</p></li>
+      <li><canvas class="ic" data-ic="check" aria-hidden="true"></canvas><h3>Take a two-minute check</h3><p>Five quick questions find where you actually are, because everyone misjudges this.</p></li>
+      <li><canvas class="ic" data-ic="sources" aria-hidden="true"></canvas><h3>Choose where it looks</h3><p>YouTube, blogs, Substack, papers, and which reviews to trust. Niche topic? Turn video off.</p></li>
+      <li><canvas class="ic" data-ic="joined" aria-hidden="true"></canvas><h3>Watch the best minutes, joined</h3><p>Clips from different teachers play like one lecture, with readings slotted in between.</p></li>
+      <li><canvas class="ic" data-ic="notes" aria-hidden="true"></canvas><h3>Read notes made from real writing</h3><p>Short quotes from the best sources, credited and linked. AI only connects them.</p></li>
+      <li><canvas class="ic" data-ic="adapt" aria-hidden="true"></canvas><h3>It adapts as you go</h3><p>Get something wrong and it plays the 40 seconds that fix it, from a teacher you haven't heard yet.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section id="letter" class="band" aria-labelledby="letter-h">
+  <div class="wrap">
+    <div class="tabsbar" aria-hidden="true"><canvas id="tabsRow"></canvas><span id="tabsLabel">40 tabs open</span></div>
+    <h2 class="px" id="letter-h" data-fs="15" data-reveal="view">To everyone who has ever had forty tabs open at 2 a.m.,</h2>
+    <div class="letter">
+      <p><mark>You were never bad at learning.</mark> You were stuck doing the searching, and nobody teaches you how to do that.</p>
+      <p>The internet already holds <mark>the best explanation of almost everything</mark>: the teacher on YouTube who finally makes it click, the blog post written by someone who figured it out last week, the paper that says it exactly. But it's scattered across a thousand places, buried under ads, filler and the same ten results.</p>
+      <p>So you skim. You restart. You watch the first ten minutes of five different videos and still feel lost.</p>
+      <p>We're building Lysley so you don't have to. It does the searching, the reading and the sorting, keeps only what's genuinely good, and hands it back in an order that makes sense for you. <mark>Every minute you spend is a minute of actual learning.</mark></p>
+      <p>We built it for the version of us who almost gave up. This is for you.</p>
+    </div>
+    <div class="sig"><canvas class="ic" data-ic="heart" aria-hidden="true"></canvas>The Lysley team</div>
+  </div>
+</section>
+
+<section id="faq" class="band" aria-labelledby="faq-h">
+  <div class="wrap">
+    <div>
+      <h2 class="px" id="faq-h" data-fs="17" data-reveal="view">All the nitty gritty.</h2>
+      <p class="lede">Still wondering how it works, who it's for, or whether the creators get credit? Start here.</p>
+      <span class="mail">hello@lysley (soon)</span>
+    </div>
+    <div id="faqList">
+      <div class="qa open"><button type="button" aria-expanded="true" id="q1">What is Lysley, in one line?<i class="pl" aria-hidden="true"></i></button><div class="a"><div><p>A learning system for students that searches the whole internet for the best explanation of whatever you want to learn, then turns the best minutes and paragraphs into a course built around you.</p></div></div></div>
+      <div class="qa"><button type="button" aria-expanded="false" id="q2">Isn't this just a YouTube playlist?<i class="pl" aria-hidden="true"></i></button><div class="a"><div><p>No. A playlist gives you whole videos in someone else's order. Lysley cuts to the exact minutes that explain each idea, orders them by what you need to know first, checks that one clip hands off cleanly to the next, and adds notes and practice. It also brings in blogs, newsletters and research papers when they explain something better than any video does.</p></div></div></div>
+      <div class="qa"><button type="button" aria-expanded="false" id="q3">Where does Lysley look?<i class="pl" aria-hidden="true"></i></button><div class="a"><div><p>YouTube, independent blogs, Substack, Medium, research papers, and discussion sites where people say what actually worked for them. You choose which platforms to use, and for niche topics you can switch video off and learn from papers and posts instead.</p></div></div></div>
+      <div class="qa"><button type="button" aria-expanded="false" id="q4">Are the notes written by AI?<i class="pl" aria-hidden="true"></i></button><div class="a"><div><p>Barely. Notes are built from the best writing on each topic: short quotes, credited and linked to the original. AI only connects the pieces to each other and to your videos, and every note shows how much of it a person wrote.</p></div></div></div>
+      <div class="qa"><button type="button" aria-expanded="false" id="q5">Do the creators get credit?<i class="pl" aria-hidden="true"></i></button><div class="a"><div><p>Always. Videos play in their original player, with the creator named and the view counted. Every passage links back to the writer, so the people who explain things well get the traffic.</p></div></div></div>
+      <div class="qa"><button type="button" aria-expanded="false" id="q6">What can I learn with it?<i class="pl" aria-hidden="true"></i></button><div class="a"><div><p>Anything with good material online: school and college subjects, coding, machine learning, design, exam prep. If someone has explained it well somewhere, Lysley can find it.</p></div></div></div>
+      <div class="qa"><button type="button" aria-expanded="false" id="q7">When can I use it, and what will it cost?<i class="pl" aria-hidden="true"></i></button><div class="a"><div><p>We're building it now and opening early access in waves. Join the waitlist to be in the first one. We'll share pricing before the beta, and watching videos through Lysley will always be free.</p></div></div></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer id="join" aria-labelledby="join-h">
+  <h2 class="px" id="join-h" data-fs="17" data-align="center" data-reveal="view">Be in the first wave.</h2>
+  <form class="join" novalidate>
+    <label class="sr" for="email2">Email address</label>
+    <input id="email2" type="email" name="email" placeholder="you@college.edu" autocomplete="email" required>
+    <button class="btn" type="submit">Join the waitlist <span class="chev" aria-hidden="true"><svg viewBox="0 0 5 8" shape-rendering="crispEdges" fill="#fff"><path d="M0 0h2v1H0zM1 1h2v1H1zM2 2h2v1H2zM3 3h2v2H3zM2 5h2v1H2zM1 6h2v1H1zM0 7h2v1H0z"/></svg></span></button>
+  </form>
+  <div class="fine msg-host"><span class="msg" aria-live="polite"></span><span class="note">Watching videos through Lysley will always be free.</span></div>
+  <div id="markWrap"><canvas id="mark" role="img" aria-label="Lysley wordmark in pixels. Move your cursor over it."></canvas></div>
+  <div class="foot">
+    <span>© 2026 Lysley · site draft v2</span>
+    <nav aria-label="Footer"><a href="#film">Story</a><a href="#how">How it works</a><a href="#letter">Letter</a><a href="#faq">FAQ</a><a href="#join">Instagram</a><a href="#join">X</a><a href="#join">LinkedIn</a></nav>
+    <span>For everyone with forty tabs open</span>
+  </div>
+</footer>
+
+<script src="js/pixel.js"></script>
+<script src="js/art.js"></script>
+<script src="js/icons.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

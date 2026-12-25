@@ -1,0 +1,27 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Gloock&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Newsreader:opsz,wght@6..72,500&family=Libre+Caslon+Text:wght@400;700&family=Spectral:wght@500&family=Gelasio:wght@500&family=Jacquard+24&family=Pixelify+Sans:wght@500&family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<style>body{background:#FCFCFA;margin:20px;font-family:Geist}canvas{image-rendering:pixelated;display:block;margin:6px 0 18px}p{margin:0;font-size:12px;color:#888}</style>
+</head><body>
+<div id="o"></div>
+<script>
+const fonts=[['Young Serif',400],['Gloock',400],['Fraunces',500],['Fraunces',600],['Newsreader',500],['Libre Caslon Text',400],['Spectral',500],['Gelasio',500],['Jacquard 24',400],['Pixelify Sans',500]];
+const txt="Where the best minutes live. Learn quickly";
+async function go(){
+  for(const [f,w] of fonts){ await document.fonts.load(`${w} 40px "${f}"`); }
+  const o=document.getElementById('o');
+  for(const size of [17,21]){
+  for(const [f,w] of fonts){
+    const SS=4, fs=size*SS;
+    const c=document.createElement('canvas'); const x=c.getContext('2d');
+    x.font=`${w} ${fs}px "${f}"`; const W=Math.ceil(x.measureText(txt).width/SS)+4, H=Math.ceil(size*1.35);
+    c.width=W*SS;c.height=H*SS; x.font=`${w} ${fs}px "${f}"`; x.fillStyle='#000'; x.textBaseline='alphabetic'; x.fillText(txt,2*SS,size*1.02*SS);
+    const d=x.getImageData(0,0,c.width,c.height).data;
+    const out=document.createElement('canvas'); out.width=W; out.height=H; const ox=out.getContext('2d'); const id=ox.createImageData(W,H);
+    for(let yy=0;yy<H;yy++)for(let xx=0;xx<W;xx++){let s=0;for(let j=0;j<SS;j++)for(let i=0;i<SS;i++)s+=d[((yy*SS+j)*c.width+(xx*SS+i))*4+3];s/=SS*SS*255;const k=(yy*W+xx)*4;if(s>0.42){id.data[k]=24;id.data[k+1]=25;id.data[k+2]=27;id.data[k+3]=255;}}
+    ox.putImageData(id,0,0); out.style.width=W*3+'px';
+    const p=document.createElement('p');p.textContent=f+' '+w+' @'+size; o.append(p,out);
+  }}
+}
+go();
+</script></body></html>

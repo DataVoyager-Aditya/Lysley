@@ -1,0 +1,10 @@
+# Secrets, and any copy of them. If a key ever reaches GitHub, treat it as stolen: delete it and make a
+# new one.
+*.env*
+!.env.example
+
+# The local database. It holds YouTube's data, which we may only keep for a short time.
+data/
+
+# Files Python makes for itself.
+__pycache__/
