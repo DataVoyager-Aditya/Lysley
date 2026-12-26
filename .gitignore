@@ -51,3 +51,7 @@ Desktop.ini
 
 # Supabase local development
 supabase/.temp/
+
+# Private notes: they stay on our own computers
+/docs/
+/AI_Continuation_Document-*.md

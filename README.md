@@ -22,8 +22,6 @@ The landing page in [`site-draft/`](site-draft/) is a standalone HTML draft. The
 | [`scene-plan/`](scene-plan/) | Visual storyboard and scene direction |
 | [`scene-blockout/`](scene-blockout/) | Blender scene work and render frames |
 | [`supabase/`](supabase/) | Waitlist database schema and setup guide |
-| [`docs/`](docs/) | Product pipeline plan, research, and prepared correspondence |
-| `AI_Continuation_Document-*.md` | Project handoff notes; check dates and prefer current design files when they differ |
 
 ## Search prototype quick start
 
@@ -61,5 +59,5 @@ Open `site-draft/index.html` in a browser or serve the `site-draft/` directory w
 
 ## Product and design notes
 
-The current search architecture and its constraints are documented in [`search/DESIGN.md`](search/DESIGN.md). The wider product plan is in [`docs/pipeline-plan.html`](docs/pipeline-plan.html), and supporting research is in [`docs/research/`](docs/research/). These documents describe intended work as well as implemented work, so use the project status above and the code itself to tell what is currently available.
+The current search architecture and its constraints are documented in [`search/DESIGN.md`](search/DESIGN.md). The wider product plan and the research notes (`docs/`) are not part of this public repository, so links to them don't work here. The design describes intended work as well as implemented work, so use the project status above and the code itself to tell what is currently available.
 
