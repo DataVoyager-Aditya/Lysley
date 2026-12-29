@@ -1,8 +1,13 @@
+import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 from datetime import datetime, timezone
+from pathlib import Path
+from threading import Barrier
 
-import store
-from quota import Quota, QuotaError, WatchTime, pacific_day
+from quota import Quota, QuotaError, pacific_day
+from store import open_library
 
 
 def utc(*parts):
@@ -26,33 +31,44 @@ class PacificDay(unittest.TestCase):
 
 
 class Purses(unittest.TestCase):
-    def setUp(self):
-        self.db = store.open_database(":memory:")
-        self.now = utc(2026, 12, 22, 12, 0)
-        self.quota = Quota(self.db, clock=lambda: self.now)
+    def test_two_connections_cannot_both_spend_the_last_search(self):
+        with tempfile.TemporaryDirectory() as folder:
+            db = Path(folder) / "library.db"
+            clock = lambda: utc(2026, 12, 22, 12, 0)
+            with closing(open_library(db)) as connection:
+                quota = Quota(connection, clock)
+                for _ in range(99):
+                    quota.spend("search", "search")
 
-    def tearDown(self):
-        self.db.close()
+            together = Barrier(2, timeout=5)
+
+            def spend():
+                with closing(open_library(db)) as connection:
+                    together.wait()
+                    try:
+                        Quota(connection, clock).spend("search", "search")
+                    except QuotaError:
+                        return False
+                    return True
+
+            with ThreadPoolExecutor(2) as workers:
+                calls = [workers.submit(spend) for _ in range(2)]
+                self.assertEqual(sum(call.result() for call in calls), 1)
 
     def test_stops_at_the_limit_and_refills_the_next_day(self):
+        db, self.now = open_library(":memory:"), utc(2026, 12, 22, 12, 0)
+        self.addCleanup(db.close)
+        quota = Quota(db, clock=lambda: self.now)
         for _ in range(100):
-            self.quota.spend("search", "search")
-        with self.assertRaises(QuotaError):
-            self.quota.spend("search", "search")
-        self.assertEqual(self.quota.used_today("search"), 100)  # the refused call isn't counted
-
-        self.quota.spend("other", "videos")  # the other purse is separate
+            quota.spend("search", "search")
+        with self.assertRaisesRegex(QuotaError, "1:30 pm"):
+            quota.spend("search", "search")
+        self.assertEqual(quota.used_today("search"), 100)  # the refused call isn't counted
+        quota.spend("other", "videos")  # the other purse is separate
         self.now = utc(2026, 12, 23, 8, 0)
-        self.quota.spend("search", "search")
-        self.assertEqual(self.quota.used_today("search"), 1)
+        quota.spend("search", "search")
+        self.assertEqual(quota.used_today("search"), 1)
 
-    def test_eight_hours_of_video_a_day(self):
-        watch = WatchTime(self.db, clock=lambda: self.now)
-        watch.check(8 * 3600)
-        watch.note(7 * 3600)
-        watch.check(3600)
-        with self.assertRaisesRegex(QuotaError, "8 hours of video"):
-            watch.check(3601)
-        self.assertEqual(watch.used_today(), 7 * 3600)
-        self.now = utc(2026, 12, 23, 8, 0)
-        self.assertEqual(watch.used_today(), 0)
+
+if __name__ == "__main__":
+    unittest.main()

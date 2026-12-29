@@ -1,14 +1,10 @@
 import contextlib
 import unittest
 
-from brain import BrainError
 from memory import Memory, open_memory
-from tests.fakes import FakeAI, in_turn
-from understand import CantTeach, Concept, Search, concepts_in, study, title_words, wrong_words
-
-TITLES = {"good": ["Chain rule made easy", "Function of a function"], "bad": ["Chain rule for probability"]}
-WORDS = {"names": ["chain rule", "function of a function", "!"], "not_about": ["probability", ""],
-         "searches": [{"words": "chain rule explained", "angle": "a first explanation", "length": "medium"}]}
+from sarvam import SarvamError
+from tests.fakes import FakeSarvam, nothing_wrong
+from understand import CantTeach, Concept, concepts_in, searches_for, study
 
 
 class Understanding(unittest.TestCase):
@@ -19,27 +15,26 @@ class Understanding(unittest.TestCase):
         self.memory = Memory(db)
         self.wishes = {"concepts": [{"name": "The chain rule", "subject": "Calculus"}], "sorry": ""}
         self.goals = ["Differentiate (3x + 1)^5"]
-        self.words = [WORDS]
-        self.courses = ["calculus full course"]
-        self.titles = TITLES
-        self.ai = FakeAI(self.answer)
+        self.searches = ["chain rule in tamil", "செயின் ரூல்", "chain rule calculus"]
+        self.ai = FakeSarvam(self.answer)
         self.brain = self.ai.brain()
 
     def answer(self, task):
         if "Somebody wrote to a learning app" in task:
             return self.wishes
-        if "Which small things" in task:
-            return {"goals": self.goals, "mistakes": []}
-        if "write down titles" in task:
-            return self.titles
-        if "needs three lists" in task:
-            return self.words.pop(0) if len(self.words) > 1 else self.words[0]
-        assert "whole recorded courses" in task
-        return {"searches": self.courses}
+        if "Which things" in task:
+            return {"goals": self.goals}
+        if task.startswith("Is there a mistake"):
+            return nothing_wrong(task)
+        if "We found nothing yet" in task:
+            return {"searches": ["chain rule with roots", " ", "why chain rule"]}
+        assert task.startswith("We look for lessons about") and "on YouTube" in task
+        return {"searches": self.searches}
 
     def tasks(self):
+        """The searches come first. In truth, they and the goals are worked out at the same time."""
         assert all(one.thinks_first for one in self.ai.questions)  # these are the hard tasks
-        return [one.task for one in self.ai.questions]
+        return sorted((one.task for one in self.ai.questions), key=lambda task: not task.startswith("We look for"))
 
     def test_a_wish(self):
         self.assertEqual(concepts_in("chain rule pls", self.memory, self.brain), [("The chain rule", "Calculus")])
@@ -49,6 +44,10 @@ class Understanding(unittest.TestCase):
         self.assertEqual(len(self.tasks()), 1)
         concepts_in("calculus", self.memory, self.brain)
         self.assertIn("know already: The chain rule (Calculus)", self.tasks()[1])
+
+    def test_two_scales_are_two_concepts(self):
+        self.wishes = {"sorry": "", "concepts": [{"name": f"{note} major scale", "subject": "Music"} for note in ("B", "B♭", "F", "F♯")]}
+        self.assertEqual([name[:2].strip() for name, _ in concepts_in("major scales", self.memory, self.brain)], ["B", "B♭", "F", "F♯"])
 
     def test_a_sign_makes_another_wish(self):
         for wish in ("solve x^2 = 4", "solve x^2 > 4", "learn c", "learn c++", "Solve x^2 > 4!"):
@@ -85,103 +84,51 @@ class Understanding(unittest.TestCase):
         self.assertEqual((len(self.tasks()), self.memory.concepts()), (2, []))
 
     def test_studying_a_concept(self):
-        concept = study("The chain rule", "Calculus", "en", self.memory, self.brain)
-        self.assertEqual((concept.id, concept.goals, concept.course_searches),
-                         ("calculus/chain_rule", ["Differentiate (3x + 1)^5"], ["calculus full course"]))
-        self.assertEqual((concept.names, concept.not_about), (["chain rule", "function of a function"], ["probability"]))
-        self.assertEqual(concept.searches, [Search("chain rule explained", "a first explanation", "medium")])
-        self.assertEqual(study("The chain rule", "Calculus", "en", self.memory, self.brain), concept)
-        self.assertEqual(len(self.tasks()), 4)
+        concept = study("The chain rule", "Calculus", "ta", self.memory, self.brain)
+        self.assertEqual(concept, Concept("calculus/chain_rule", "The chain rule", "Calculus", ["Differentiate (3x + 1)^5"],
+                                          ["chain rule in tamil", "செயின் ரூல்", "chain rule calculus"]))
+        self.assertIn("understands Tamil and English", self.tasks()[0])
+        self.assertIn('such as "python for loop in tamil"', self.tasks()[0])
+        self.assertEqual(study("The chain rule", "Calculus", "ta", self.memory, self.brain), concept)
+        self.assertEqual(len(self.tasks()), 3)
+        study("The chain rule", "Calculus", "en", self.memory, self.brain)
+        self.assertIn("All three are for lessons in English", self.tasks()[1])
+        self.assertEqual(len(self.tasks()), 4)  # the goals are the same in every language
 
-        study("The chain rule", "Calculus", "hi", self.memory, self.brain)
-        self.assertEqual(len(self.tasks()), 7)  # the goals are the same in every language
-        self.assertIn("in Hindi letters and in English letters", self.tasks()[5])
-        self.assertNotIn("in Hindi letters", self.tasks()[2])
-        study("Limits", "Calculus", "hi", self.memory, self.brain)
-        self.assertEqual(len(self.tasks()), 10)  # and the courses are the same for the whole subject
+    def test_glm_corrects_the_goals(self):
+        answer = self.answer
+        self.ai.answer = lambda task: answer(task) if not task.startswith("Is there a mistake") else {
+            "mistakes": [{"wrong": "^5", "right": "^4", "serious": "no"}], "corrected": {"goals": ["Differentiate (3x + 1)^4"]}}
+        self.assertEqual(study("The chain rule", "Calculus", "en", self.memory, self.brain).goals, ["Differentiate (3x + 1)^4"])
+        self.assertEqual(study("The chain rule", "Calculus", "ta", self.memory, self.brain).goals, ["Differentiate (3x + 1)^4"])
 
-    def test_the_ai_corrects_its_lists(self):
-        self.words = [{**WORDS, "not_about": []}, {**WORDS, "names": ["chain rule"]}, WORDS]
-        self.assertEqual(study("The chain rule", "Calculus", "en", self.memory, self.brain).not_about, ["probability"])
-        self.assertIn('gets through: "Chain rule for probability"', self.tasks()[3])
-        self.assertIn('none of the names: "Function of a function"', self.tasks()[4])
+    def test_searches_for_goals_without_a_lesson(self):
+        concept, goals = Concept("calculus/chain_rule", "The chain rule", "Calculus", [], []), ["Differentiate a root", "Explain why"]
+        for _ in range(2):
+            self.assertEqual(searches_for(goals, concept, "hi", self.memory, self.brain), ["chain rule with roots", "why chain rule"])
+        self.assertEqual(len(self.tasks()), 1)
+        self.assertIn("- Differentiate a root\n- Explain why", self.tasks()[0])
+        self.assertIn('with "in hindi" at the end', self.tasks()[0])
+        searches_for(goals, concept, "en", self.memory, self.brain)
+        self.assertIn("They are for lessons in English.", self.tasks()[1])
 
     def test_an_empty_list_is_never_remembered(self):
-        search = WORDS["searches"][0]
-        for part, empty, good in (("goals", [], ["Differentiate"]), ("goals", ["?"], ["Differentiate"]), ("courses", [""], ["course"]),
-                                  ("titles", {**TITLES, "good": []}, TITLES), ("titles", {**TITLES, "bad": []}, TITLES),
-                                  ("words", [{**WORDS, "names": ["..."]}], [WORDS]),  # it would be found in every title
-                                  ("words", [{**WORDS, "searches": [{**search, "words": " "}]}], [WORDS])):
+        for part, empty, good in (("goals", [], ["Differentiate"]), ("goals", ["?"], ["Differentiate"]), ("searches", ["", "!"], ["chain rule"])):
             with self.subTest(part, empty=empty):
                 self.setUp()
                 setattr(self, part, empty)
-                with self.assertRaisesRegex(BrainError, "empty list. Run the same command again"):
+                with self.assertRaisesRegex(SarvamError, "empty list. Run the same command again"):
                     study("The chain rule", "Calculus", "en", self.memory, self.brain)
-                self.assertRegex(self.tasks()[-1], 'The list "(goals|good|bad|names|searches)" is empty. Please fill it in')
+                self.assertTrue(any(f'The list "{part}" is empty. Please fill it in' in task for task in self.tasks()))
                 setattr(self, part, good)
                 study("The chain rule", "Calculus", "en", self.memory, self.brain)
 
-    def test_lines_without_words_are_left_out(self):
-        self.goals, self.courses = ["", "Differentiate"], ["course", "-"]
-        self.words = [{**WORDS, "searches": [*WORDS["searches"], {"words": "", "angle": "", "length": "any"}]}]
+    def test_lines_without_words_are_left_out_and_too_many_as_well(self):
+        self.goals, self.searches = ["", "Differentiate"], ["-", *(f"rule {number}" for number in range(20)), "rule 1"]
         concept = study("The chain rule", "Calculus", "en", self.memory, self.brain)
-        self.assertEqual((concept.goals, concept.course_searches, len(concept.searches)), (["Differentiate"], ["course"], 1))
-
-    def test_the_ai_gets_no_more_searches_than_we_asked_for(self):
-        self.courses = [f"course {number}" for number in range(9)]
-        self.words = [{**WORDS, "searches": [{**WORDS["searches"][0], "words": f"rule {number}"} for number in range(9)]}]
-        concept = study("The chain rule", "Calculus", "en", self.memory, self.brain)
-        self.assertEqual([one.words for one in concept.searches], [f"rule {number}" for number in range(5)])
-        self.assertEqual(concept.course_searches, [f"course {number}" for number in range(4)])
+        self.assertEqual(concept.goals, ["Differentiate"])
+        self.assertEqual(concept.searches, ["rule 0", "rule 1", "rule 2"])
 
 
-class WrongWords(unittest.TestCase):
-    def test_every_kind_of_mistake(self):
-        self.assertIsNone(wrong_words(WORDS, TITLES))
-        for changes, words in (
-            ({"names": ["chain rule"]}, 'none of the names: "Function of a function"'),
-            ({"not_about": ["probability", "easy"]}, 'throws out: "Chain rule made easy"'),
-            ({"not_about": []}, 'gets through: "Chain rule for probability"'),
-        ):
-            with self.subTest(words):
-                self.assertIn(words, wrong_words({**WORDS, **changes}, TITLES))
-
-
-class WordsInTitles(unittest.TestCase):
-    """Which words in a title promise a goal."""
-
-    def setUp(self):
-        db = open_memory(":memory:")
-        self.addCleanup(db.close)
-        self.memory = Memory(db)
-
-    def ask(self, *answers, language="en", goals=("Powers", "Prove it")):
-        self.ai = FakeAI(in_turn(*answers))
-        concept = Concept("calculus/chain_rule", "The chain rule", "Calculus", language, list(goals), ["chain rule", "function of a function"], [], [], [])
-        return title_words(concept, self.memory, self.ai.brain())
-
-    def test_words_for_each_goal(self):
-        good = {"1": ["power", "bracket"], "2": ["proof", "prov"]}
-        found = {"Powers": good["1"], "Prove it": good["2"]}
-        self.assertEqual(self.ask({**good, "2": ["chain", "proof"]}, good), found)
-        first, second = [one.task for one in self.ai.questions]
-        self.assertIn("1. Powers\n2. Prove it", first)
-        self.assertIn('take them out: "chain" (goal 2).', second)  # it is in every title
-        self.assertEqual(self.ask(), found)  # remembered
-        self.assertEqual(self.ask(goals=["Prove it", "Powers"]), found)  # whatever the order
-        self.assertEqual(self.ask({"1": ["power"], "2": ["trig"]}, goals=["Powers", "Trig"])["Trig"], ["trig"])
-        self.ask(good, language="hi")
-        self.assertIn("in Hindi letters and in English letters", self.ai.questions[0].task)
-
-    def test_a_goal_without_words(self):
-        self.assertEqual(self.ask({"1": ["power"], "2": []}), {"Powers": ["power"], "Prove it": []})  # few titles name a reason
-        self.memory.forget("title words for calculus/chain_rule in en")
-        with self.assertRaises(BrainError):  # but if there are none at all, we ask again next time
-            self.ask(*[{"1": [], "2": []}] * 3)
-        goals = ["Powers", "Prove it", "Roots"]
-        self.ask({"1": ["power"], "2": [], "3": []}, {"1": ["power"], "2": [], "3": ["root"]}, goals=goals)
-        self.assertIn("Most goals have no words. Please try these again: 2, 3.", self.ai.questions[1].task)
-
-    def test_words_that_promise_nothing_never_count(self):
-        bad = {"1": ["power", "function"], "2": ["proof", "!"]}
-        self.assertEqual(self.ask(bad, bad, bad), {"Powers": ["power"], "Prove it": ["proof"]})
+if __name__ == "__main__":
+    unittest.main()

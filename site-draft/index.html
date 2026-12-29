@@ -1,6 +1,11 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script>
+  if (location.pathname === '/landing/' || location.pathname === '/landing') {
+    document.documentElement.classList.add('sarvam-preview');
+  }
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lysley landing page</title>
@@ -15,6 +20,7 @@
 <meta property="og:title" content="Lysley · Your personal intelligence">
 <meta property="og:description" content="The personalized learning platform that helps you learn anything, your way. Join the waitlist for the first wave.">
 <meta property="og:url" content="https://lysley.vercel.app/">
+<meta name="lysley-app-url" content="">
 <meta property="og:image" content="https://lysley.vercel.app/brand/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -102,6 +108,9 @@ img,video,canvas,svg{display:block}
 .ln>span{display:block}
 .hcta{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:16px clamp(22px,2.4vw,36px);margin-top:clamp(26px,3.2vw,48px)}
 .hjoin{height:50px;padding:0 26px;font-size:16px;font-weight:500;letter-spacing:-.01em}
+[data-learning-app][hidden]{display:none}
+.hcta:has([data-learning-app]:not([hidden])) [data-join]{background:var(--sheet);border:1px solid var(--line);color:var(--ink)}
+.sarvam-preview [data-join],.sarvam-preview .act:has([data-join]),.sarvam-preview #ftf{display:none}
 .disc{position:relative;display:inline-flex;align-items:center;gap:12px;font:400 clamp(20px,1.65vw,26px)/1 var(--serif);color:var(--ink);text-decoration:none}
 .disc .sq{display:grid;place-items:center;width:30px;height:30px;border-radius:7px;background:var(--pink);color:#fff;transition:transform .35s cubic-bezier(.2,.75,.1,1)}
 .disc:hover .sq{transform:translateY(3px)}
@@ -395,7 +404,18 @@ html:not(.js) .envb,html:not(.js) .envf,html:not(.js) .lfoot{display:none}
 <section class="hero" aria-labelledby="h1">
   <p class="intro">The personalized learning platform<br>that helps you learn anything, your way.</p>
   <h1 id="h1"><span class="ln"><span>Your personal</span></span><span class="ln"><span><em>intelligence.</em></span></span></h1>
-  <div class="hcta"><button class="pill pk hjoin" type="button" data-join>Join waitlist</button><a class="disc" href="#how" data-go="how">See how it works<span class="sq" aria-hidden="true"><svg width="12" height="14" viewBox="0 0 12 14"><path d="M6 1v12M1 8l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><svg class="sw" viewBox="0 0 200 12" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M2 8C40 3 120 2 198 6"/></svg></a></div>
+  <div class="hcta"><a class="pill pk hjoin" data-learning-app hidden>Let the learning begin <span aria-hidden="true">→</span></a><button class="pill pk hjoin" type="button" data-join>Join waitlist</button><a class="disc" href="#how" data-go="how">See how it works<span class="sq" aria-hidden="true"><svg width="12" height="14" viewBox="0 0 12 14"><path d="M6 1v12M1 8l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><svg class="sw" viewBox="0 0 200 12" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M2 8C40 3 120 2 198 6"/></svg></a></div>
+  <script>
+    {
+      const appLink = document.querySelector('[data-learning-app]');
+      const configuredApp = document.querySelector('meta[name="lysley-app-url"]').content.trim();
+      const preview = document.documentElement.classList.contains('sarvam-preview');
+      if (preview || configuredApp) {
+        appLink.href = preview ? '/' : configuredApp;
+        appLink.hidden = false;
+      }
+    }
+  </script>
   <div class="src">
     <p>Finds the best explanations across</p>
     <div class="marq"><div class="track"><span>YouTube<i></i>Substack<i></i>Medium<i></i>Independent blogs<i></i>Research papers<i></i>Newsletters<i></i>Discussion forums<i></i></span><span aria-hidden="true">YouTube<i></i>Substack<i></i>Medium<i></i>Independent blogs<i></i>Research papers<i></i>Newsletters<i></i>Discussion forums<i></i></span></div></div>

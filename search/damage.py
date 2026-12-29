@@ -11,7 +11,7 @@ import re
 from dataclasses import dataclass
 
 from brain import TEXT, form, many, one_of
-from understand import LANGUAGES
+from languages import name_of
 from words import plain
 
 # Every good clip exists in several versions, so that the exam doesn't only have one kind of clip.
@@ -75,7 +75,7 @@ def write_clip(card, number, language, memory, brain):
     if answer is None:
         steps = "\n".join(f"{n}. {step}" for n, step in enumerate(card["steps"], 1))
         answer, model = brain.think(CLIP.format(
-            goal=card["goal"], knows=card["knows"], steps=steps, task=card["task"], language=LANGUAGES[language],
+            goal=card["goal"], knows=card["knows"], steps=steps, task=card["task"], language=name_of(language),
             style=STYLES[number % len(STYLES)]), clip_form(card), lambda answer: wrong_clip(answer, card))
         memory.remember(about, answer, model)
     if _missing_steps(answer, card):

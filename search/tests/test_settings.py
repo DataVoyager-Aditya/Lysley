@@ -15,11 +15,11 @@ class Secrets(unittest.TestCase):
         self.enterContext(mock.patch.dict(os.environ, clear=True))  # never test with a real key
 
     def test_reads_the_file_however_windows_saved_it(self):
-        text = '# my keys\n\nYOUTUBE_API_KEY = "abc=123" \nOTHER=\n'
+        text = '# my keys\n\nSARVAM_API_KEY = "abc=123" \nOTHER=\n'
         for encoding in ("utf-8", "utf-8-sig", "utf-16", "cp1252"):
             with self.subTest(encoding):
                 self.file.write_text(text, encoding=encoding)
-                self.assertEqual(settings.secret("YOUTUBE_API_KEY", self.file), "abc=123")
+                self.assertEqual(settings.secret("SARVAM_API_KEY", self.file), "abc=123")
                 self.assertIsNone(settings.secret("OTHER", self.file))
                 self.assertIsNone(settings.secret("# my keys", self.file))
 
@@ -33,9 +33,9 @@ class Secrets(unittest.TestCase):
         self.assertEqual(settings.secret("KEY", self.file), "abc123")
 
     def test_a_servers_own_settings_win(self):
-        self.file.write_text("YOUTUBE_API_KEY=from-the-file")
-        with mock.patch.dict(os.environ, {"YOUTUBE_API_KEY": "from-the-\nserver\n"}):
-            self.assertEqual(settings.secret("YOUTUBE_API_KEY", self.file), "from-the-server")
+        self.file.write_text("SARVAM_API_KEY=from-the-file")
+        with mock.patch.dict(os.environ, {"SARVAM_API_KEY": "from-the-\nserver\n"}):
+            self.assertEqual(settings.secret("SARVAM_API_KEY", self.file), "from-the-server")
 
     def test_says_what_is_wrong(self):
         self.assertIn("no .env file yet", settings.why_missing("KEY", self.file))

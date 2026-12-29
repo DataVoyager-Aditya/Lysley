@@ -6,7 +6,7 @@ from functools import cache
 
 
 # In these names only the sign tells two things apart: C, C++ and C#, a B tree and a B+ tree, and the search called A*.
-SIGNS = ((re.compile(r"\bc\+\+"), "cpp"), (re.compile(r"\b([a-g])#"), r"\1sharp"),
+SIGNS = ((re.compile(r"\bc\+\+"), "cpp"), (re.compile(r"\b([a-g])[#♯]"), r"\1sharp"), (re.compile("♭"), " flat "),
          (re.compile(r"\bb ?\+[ -]*(?=tree|ट्री)"), "b plus "), (re.compile(r"(?<![\w*])([a-z])\*(?![\w*])"), r"\1 star"))
 
 
@@ -24,10 +24,10 @@ def plain(text):
 
 
 def signs(text):
-    """The signs of the formulas in a text: "/+" for "1/(1+x)". plain() drops them, because titles are easier to compare without."""
+    """The signs in a text: "/+" for "1/(1+x)", "@" for "What does @ mean?". plain() drops them, because titles are easier to compare without."""
     text = "".join("^" + c if unicodedata.decomposition(c).startswith("<super>") else c for c in text)  # "x²" is "x^2"
     text = HYPHEN.sub(" ", unicodedata.normalize("NFKC", text).replace("!=", "≠"))
-    return "".join(c for c in text if c in "-*/^%" or unicodedata.category(c) == "Sm")
+    return "".join(c for c in text if c in "-*/^%#@&" or unicodedata.category(c) in ("Sm", "Sc", "So"))
 
 
 def mentions_any(text, names):

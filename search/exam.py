@@ -3,13 +3,13 @@
     python search/exam.py
     python search/exam.py --subject Calculus --language hi
 
-The AI writes good clips for the goals of a subject. Our code damages copies of them, so it knows the
+Sarvam 105B writes good clips for the goals of a subject. Our code damages copies of them, so it knows the
 right answers. Then it asks each judge, the cheapest first, until one passes for each of the two jobs.
-Every judge gets the same questions.
+Every judge gets the same questions. judge_for below knows which ones passed.
 
-An exam takes more units than Cloudflare gives us in a day. Run the same command again the next day,
-and it goes on where it stopped: the memory keeps every answer. If we change a question or the way we
-ask it, the old answers don't count any more, because they belong to another question.
+The memory keeps every answer. So if you stop an exam, run the same command again, and it goes on where it
+stopped. If we change a question or the way we ask it, the old answers don't count any more, because they
+belong to another question.
 """
 
 import argparse
@@ -20,19 +20,28 @@ import random
 import sys
 from contextlib import closing
 from dataclasses import dataclass
+from types import SimpleNamespace
 
 import damage
-import judge
-from brain import ACCOUNT, MODELS, TOKEN, Brain, BrainError, BrainStops
+from brain import MODELS, Brain
 from cards import card_for
 from damage import questions, write_clip
+from judge import Decider, Thinker
 from memory import Memory, open_memory, short
-from settings import secret
-from understand import LANGUAGES, goals_of
+from prism import Prism
+from purse import Purse, limit_from
+from sarvam import KEY, Sarvam, SarvamError, SarvamStops
+from settings import api_keys, secret
+from store import open_library
+from understand import goals_of
 from words import printable
 
-# The judges, the cheapest first: each model answers at once, and if that isn't good enough, it thinks first.
-JUDGES = [(model, quickly) for quickly in (True, False) for model in MODELS]
+# The judges, the cheapest first. An AI that writes answers at once, and if that isn't good enough, it thinks first.
+PRISM = "Sarvam Prism"
+WRITERS = {f"{model}, {'answers at once' if quickly else 'thinks first'}": (model, quickly)
+           for model, quickly in ((MODELS[0], True), (MODELS[0], False), (MODELS[1], False))}
+JUDGES = (PRISM, *WRITERS)
+UNTIL_WE_KNOW = "sarvam-105b, thinks first"  # the judge for everything, as long as there was no exam
 
 FIRST, MOST = 40, 80         # questions of each kind. Who misses the mark after 40 gets 40 more, and then all 80 count
 CLIPS, MOST_CLIPS = 40, 60   # good clips we want, and how many the AI may write for that
@@ -58,19 +67,20 @@ class Mark:
     missed: list  # the questions it got wrong
 
 
-def checks_well(kind, question, think):
+def checks_well(kind, question, judge):
     """Did the judge do the right thing with this one clip?"""
-    lets_through = judge.check(question.other, question.card, think) == []
+    lets_through = judge.check(question.other, question.card) == []
     return lets_through == (kind is damage.still_good)
 
 
-def compares_well(kind, question, think):
+def compares_well(kind, question, judge):
     """Did the judge see which one is the good clip?"""
-    result = judge.compare(question.other, question.good, question.card, think)
+    result = judge.compare(question.other, question.good, question.card)
     return result == -1 if kind in MUST_LOSE else result != 1
 
 
-JOBS = {"check clips": (CHECKER, checks_well), "choose between two good clips": (COMPARER, compares_well)}
+CHECK, COMPARE = "check clips", "choose between two good clips"
+JOBS = {CHECK: (CHECKER, checks_well), COMPARE: (COMPARER, compares_well)}
 
 
 def mark(asked_about, percent, answers_well):
@@ -98,7 +108,7 @@ def good_clips(subject, language, memory, brain, note):
         goals = [(goal, name, its_subject) for name, its_subject in memory.concepts() if short(its_subject) == short(subject)
                  for goal in goals_of(name, its_subject, memory, brain)]
         if not goals:
-            raise NoExam(f'We know no concept of "{subject}" yet. Run candidates.py with a wish about it first.')
+            raise NoExam(f'We know no concept of "{subject}" yet. Run course.py with a wish about it first.')
         random.Random(1).shuffle(goals)  # so that the exam isn't only about the first concepts of a subject
         memory.remember(about, goals, "our code")
     clips = []
@@ -106,9 +116,9 @@ def good_clips(subject, language, memory, brain, note):
         try:
             card = card_for(*goals[number % len(goals)], memory, brain)
             clip = card and write_clip(card, number, language, memory, brain)
-        except BrainStops:
+        except SarvamStops:
             raise
-        except BrainError:  # it only failed at this one
+        except SarvamError:  # it only failed at this one
             continue
         if clip:
             clips.append(clip)
@@ -132,16 +142,16 @@ def make_exam(clips, note):
     return exam
 
 
-def passes(job, exam, think, note):
+def passes(job, exam, judge, note):
     """Does this judge pass the exam for this job? It stops at the first kind in which the judge fails."""
     kinds, answers_well = JOBS[job]
 
     def try_one(kind, question):
         try:
-            return answers_well(kind, question, think)
-        except BrainStops:
+            return answers_well(kind, question, judge)
+        except SarvamStops:
             raise
-        except BrainError:  # who can't fill in a form can't be a judge
+        except SarvamError:  # who can't fill in a form can't be a judge
             return False
 
     for kind, percent in kinds.items():
@@ -154,65 +164,77 @@ def passes(job, exam, think, note):
     return True
 
 
-def who_passes(job, exam, memory, brain, note):
-    """The first judge that passes for this job, or None."""
-    for model, quickly in JUDGES:
-        note(f"  {called(model, quickly)}")
-        if passes(job, exam, remembers(memory, brain, model, quickly), note):
-            return model, quickly
-    return None
+def who_passes(job, exam, memory, brain, prism, note):
+    """The name of the first judge that passes for this job, or None. The memory keeps it."""
+    winner = None
+    for name in JUDGES:
+        note(f"  {name}")
+        if passes(job, exam, judge_called(name, brain, prism, memory), note):
+            winner = name
+            break
+    memory.remember(f"who may {job}", {"judge": winner}, "our code")
+    return winner
 
 
-def remembers(memory, brain, model, quickly):
-    """A way to ask one judge that keeps every answer, so that no question is asked twice."""
-    def think(task, form):
-        question = hashlib.sha256(json.dumps([task, form]).encode()).hexdigest()[:16]
-        about = f"exam answer of {called(model, quickly)}: {question}"
-        answer = memory.recall(about)
-        if answer is None:
+def judge_for(job, memory, brain, prism):
+    """(the judge for a job, its name): the one that passed the exam, or the most careful one."""
+    name = (memory.recall(f"who may {job}") or {}).get("judge") or UNTIL_WE_KNOW
+    return judge_called(name, brain, prism), name
+
+
+def judge_called(name, brain, prism, memory=None):
+    """The judge with this name. With a memory, it keeps every answer, so that an exam never asks a question twice."""
+    keep = (lambda ask: remembers(memory, name, ask)) if memory else (lambda ask: ask)
+    if name == PRISM:
+        return Decider(SimpleNamespace(chances=keep(prism.chances), choose=keep(prism.choose)))
+    model, quickly = WRITERS[name]
+    return Thinker(keep(lambda task, form: brain.think(task, form, quickly=quickly, models=[model])[0]))
+
+
+def remembers(memory, name, ask):
+    """A way to ask a judge that keeps every answer."""
+    def asks_once(*question):
+        about = f"exam answer of {name}: {hashlib.sha256(json.dumps(question).encode()).hexdigest()[:16]}"
+        kept = memory.recall(about)
+        if kept is None:
             try:
-                answer = {"form": brain.think(task, form, quickly=quickly, only=model)[0]}
-            except BrainStops:
+                kept = {"answer": ask(*question)}
+            except SarvamStops:
                 raise
-            except BrainError:
-                answer = {"form": None}
-            memory.remember(about, answer, model)
-        if answer["form"] is None:
-            raise BrainError("The judge didn't fill in the form.")
-        return answer["form"]
-    return think
+            except SarvamError:
+                kept = {"answer": None}
+            memory.remember(about, kept, name)
+        if kept["answer"] is None:
+            raise SarvamError("The judge gave no answer that we can use.")
+        return kept["answer"]
+    return asks_once
 
 
 def in_words(kind):
     return kind.__name__.replace("_", " ")
 
 
-def called(model, quickly):
-    return f"{model.split('/')[-1]}, {'answers at once' if quickly else 'thinks first'}"
-
-
 def main():
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     options = argparse.ArgumentParser(description="The exam for the AI that judges clips.")
-    options.add_argument("--subject", default="Calculus", help="a subject that the memory knows")
-    options.add_argument("--language", default="en", choices=LANGUAGES)
+    options.add_argument("--subject", default="Python programming", help="a subject that the memory knows")
+    options.add_argument("--language", default="en", choices=damage.CHATTER)
     chosen = options.parse_args()
-    ai = Brain(secret(ACCOUNT), secret(TOKEN))
-    with closing(open_memory()) as db:
-        memory = Memory(db)
+    with closing(open_memory()) as db, closing(open_library()) as library:
+        memory, purse = Memory(db), Purse(library, limit_from(secret("SARVAM_BUDGET")))
+        before, door = purse.spent(), Sarvam(api_keys(KEY), purse)
+        brain, prism = Brain(door), Prism(door)
         try:
-            exam = make_exam(good_clips(chosen.subject, chosen.language, memory, ai, print), print)
+            exam = make_exam(good_clips(chosen.subject, chosen.language, memory, brain, print), print)
             for job in JOBS:
                 print(f"\nWho may {job}?")
-                winner = who_passes(job, exam, memory, ai, print)
-                print(f"  -> {called(*winner)}" if winner else "  -> Nobody passed.")
-        except (NoExam, BrainError) as problem:
+                print(f"  -> {who_passes(job, exam, memory, brain, prism, print) or 'Nobody passed.'}")
+        except (NoExam, SarvamError) as problem:
             sys.exit(f"\n{printable(str(problem), 500)}")
         except KeyboardInterrupt:  # Ctrl + C
             sys.exit("\nYou stopped it. Run the same command again, and it goes on where it stopped.")
         finally:
-            if ai.units:
-                print(f"\nWe used about {ai.units:,.0f} units.")
+            print(f"\nThis cost about {purse.spent() - before:.2f} rupees.")
 
 
 if __name__ == "__main__":

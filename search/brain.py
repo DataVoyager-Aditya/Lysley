@@ -1,68 +1,47 @@
-"""The only file that talks to the AI. It does the thinking and the reading for us, and it is free.
+"""Asks the two AIs that think and write. Both run at Sarvam.
 
-The AI is called Gemma. Google made it and gave it away, so other companies may run it too. We use it
-at Cloudflare, which gives everybody 10,000 units a day for free. Cloudflare doesn't keep what we send
-and doesn't train an AI with it.
+  sarvam-105b   Sarvam's own large model, made for Indian languages. It does nearly everything here
+  glm5.3-flash  an open model that Sarvam runs in its Token Factory. It looks for mistakes in what the first one wrote (facts.py), because
+                two models rarely make the same mistake, and it steps in when the first one is too busy
 
-We send a task in words, together with a form. The AI fills in the form and sends it back. Our code
-can look it over and ask again with a remark, like a teacher does with homework.
+We send a task in words, together with a form. The AI fills in the form and sends it back. Our code can look it over and ask again
+with a remark, like a teacher does with homework.
+
+Sarvam can force an answer into a form, but then Sarvam 105B doesn't think, whatever we ask for. We found this out in December 2026: with a
+form it got a small sum wrong, and without one it got it right. So if an AI shall think first, we only describe the form in words.
 """
 
 import json
-import re
-import time
 
-import web
-from settings import why_missing
+from purse import READING_AND_WRITING
+from sarvam import SarvamError, SarvamStops
 
-ACCOUNT, TOKEN = "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_API_TOKEN"
-ADDRESS = "https://api.cloudflare.com/client/v4/accounts/{}/ai/v1/chat/completions"
-FREE_UNITS = 10_000  # a day. Cloudflare calls them neurons
-
-# The AIs we use, the best one first. If Cloudflare takes one away, or if it is too busy, the next one gets a turn.
-# The numbers are what it costs to read and to write a million tokens, in units. A token is a short piece of a word.
-MODELS = {"@cf/google/gemma-4-26b-a4b-it": (9_091, 27_273), "@cf/zai-org/glm-4.7-flash": (5_500, 36_400)}
+PATH = "/v2/chat/completions"
+MODELS = ("sarvam-105b", "glm5.3-flash")  # the first one that isn't too busy gets the task
+SECOND_OPINION = MODELS[::-1]        # for looking at what the first one wrote
 
 MOST_TRIES = 3           # how often the AI may hand in one form
-WAITS = (5, 25)          # seconds, when a model is too busy
+LEAST_THINKING = {"sarvam-105b": "none", "glm5.3-flash": "low"}  # GLM can't do without
 LONGEST_ANSWER = 16_000  # tokens, together with what the AI thinks before it answers
 
-WRONG_ACCOUNT = (f"The {ACCOUNT} in search/.env can't be right. An account ID has 32 characters: digits, and letters from a to f. "
-                 "Did the two Cloudflare lines get mixed up?")
-WRONG_TOKEN = "Cloudflare doesn't accept the account ID or the token in search/.env. Copy both again: all of it, no spaces."
-NOTHING_LEFT = ("Today's free units for the AI are used up. There are new ones at 5:30 in the morning in India, or at the "
-                "latest a day after we used them. Run the same command again then: it goes on where it stopped.")
-# How Cloudflare says that. Its manual gives the number 3036, but people also get 4006.
-SAYS_NOTHING_LEFT = re.compile(r'[cC]ode": (3036|4006)\b|daily free allocation')
-
-
-class BrainError(Exception):
-    """The AI couldn't do this one task."""
-
-
-class BrainStops(BrainError):
-    """Every other task would fail as well: a wrong key, nothing left for today, or no answer."""
+IN_WORDS = "Answer only with one JSON object, without any other text. It has to fit this JSON Schema:\n"
 
 
 class Brain:
-    def __init__(self, account, token, post_json=web.post_json, wait=time.sleep):
-        self.account = account
-        self.token = token
-        self.post_json = post_json
-        self.wait = wait
-        self.units = 0  # what we have used so far
+    def __init__(self, sarvam):
+        self.sarvam = sarvam
 
-    def think(self, task, form, check=lambda answer: None, quickly=False, only=None):
+    def think(self, task, form, check=lambda answer: None, quickly=False, models=MODELS):
         """The AI's answer, as a dict in the shape of the form, and the name of the model that gave it.
 
         check    gets the answer and says in words what is wrong with it, or None. The AI then tries
                  again. After the third try we take what we have.
         quickly  the AI answers at once. Otherwise it thinks first, which is slower and better for hard tasks.
-        only     the one model that may answer. Otherwise it is the best one that isn't too busy.
+        models   who may answer: the first one of them that isn't too busy.
         """
         question = task
         for _ in range(MOST_TRIES):
-            answer, model = self._ask(question, form, quickly, [only] if only else MODELS)
+            answer, model = self._ask(question, form, quickly, models)
             remark = check(answer)
             if remark is None:
                 break
@@ -72,49 +51,43 @@ class Brain:
     def _ask(self, question, form, quickly, models):
         """Ask one model after the other, until one of them fills in the form.
 
-        An AI that thinks first can get lost in its thoughts and hand in nothing. So its second try is without.
+        An AI that thinks first can get lost in its thoughts, or forget the form. So its second try is without.
         """
-        for name, value in ((ACCOUNT, self.account), (TOKEN, self.token)):
-            if not value:
-                raise BrainStops(f"The AI has to think about this, and for that it needs Cloudflare. {why_missing(name)}")
-        if not re.fullmatch("[0-9a-f]{32}", self.account):
-            raise BrainStops(WRONG_ACCOUNT)
         troubles = []
         for model in models:
             for thinks_first in (not quickly, False):
                 try:
                     return self._send(model, question, form, thinks_first), model
-                except BrainError as problem:
+                except SarvamStops as problem:  # asking the same model again wouldn't help
                     troubles.append(problem)
-        if len(models) == 1:  # the last try decides: a bad form first and then no units left means that it can try again
+                    break
+                except SarvamError as problem:
+                    troubles.append(problem)
+        if len(models) == 1:  # the last try decides: a bad form first and then no credits left means that everything has to stop
             raise troubles[-1]
         # If one of them did answer, the next task may work. If none did, it would fail as well.
-        raise next((one for one in troubles if not isinstance(one, BrainStops)), troubles[0])
+        raise next((one for one in troubles if not isinstance(one, SarvamStops)), troubles[0])
 
     def _send(self, model, question, form, thinks_first):
         """One question to one model. Returns the form it filled in."""
-        for wait in (*WAITS, None):
-            try:
-                reply = self.post_json(ADDRESS.format(self.account), {
-                    "model": model,
-                    "messages": [{"role": "user", "content": question}],
-                    "response_format": {"type": "json_schema", "json_schema": {"name": "form", "schema": form, "strict": True}},
-                    "chat_template_kwargs": {"enable_thinking": thinks_first},
-                    "max_completion_tokens": LONGEST_ANSWER,
-                }, {"Authorization": f"Bearer {self.token}"})
-                break
-            except web.WebError as problem:
-                if wait is None or not problem.temporary or problem.too_slow or _nothing_left(problem):
-                    raise _in_plain_words(problem) from None
-                self.wait(wait)
+        task = {"model": model, "max_tokens": LONGEST_ANSWER}
+        if thinks_first:
+            task["messages"] = [{"role": "user", "content": f"{question}\n\n{IN_WORDS}{json.dumps(form, ensure_ascii=False)}"}]
+            task["reasoning_effort"] = "high"
+        else:
+            task["messages"] = [{"role": "user", "content": question}]
+            task["response_format"] = {"type": "json_schema", "json_schema": {"name": "form", "schema": form, "strict": True}}
+            task["reasoning_effort"] = LEAST_THINKING[model]
+        reply = self.sarvam.ask(PATH, task)
         try:
-            used, (reading, writing) = reply.get("usage") or {}, MODELS[model]
-            self.units += ((used.get("prompt_tokens") or 0) * reading + (used.get("completion_tokens") or 0) * writing) / 1_000_000
+            used, (reading, writing) = reply.get("usage") or {}, READING_AND_WRITING[model]
+            self.sarvam.purse.pay(model, ((used.get("prompt_tokens") or 0) * reading
+                                          + (used.get("completion_tokens") or 0) * writing) / 1_000_000)
             answer = read_form(reply["choices"][0]["message"]["content"] or "", form)
         except (KeyError, IndexError, TypeError, AttributeError):
-            raise BrainError("The AI's answer had a shape that we don't know.") from None
-        if answer is None:  # Cloudflare doesn't promise that an answer fits, so we look ourselves
-            raise BrainError("The AI didn't fill in the form.")
+            raise SarvamError("The AI's answer had a shape that we don't know.") from None
+        if answer is None:
+            raise SarvamError("The AI didn't fill in the form.")
         return answer
 
 
@@ -159,22 +132,3 @@ def _fits(answer, form):
     if form["type"] == "array":
         return isinstance(answer, list) and all(_fits(one, form["items"]) for one in answer)
     return isinstance(answer, str) and answer in form.get("enum", [answer])
-
-
-def _nothing_left(problem):
-    """True if today's free units are used up."""
-    return bool(SAYS_NOTHING_LEFT.search(json.dumps(problem.body)))
-
-
-def _in_plain_words(problem):
-    if problem.status == 401:
-        return BrainStops(WRONG_TOKEN)
-    if _nothing_left(problem):
-        return BrainStops(NOTHING_LEFT)
-    if problem.temporary:
-        return BrainStops(f"The free AI doesn't answer right now. Try again in a few minutes. ({problem})")
-    errors = problem.body.get("errors")
-    errors = errors if isinstance(errors, list) else []
-    said = " ".join(str(one.get("message") or "") for one in errors if isinstance(one, dict))
-    kind = BrainError if problem.status in (400, 413) else BrainStops  # 400 and 413 are about this one question
-    return kind(f"{problem}. {said}".strip())

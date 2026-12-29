@@ -3,7 +3,8 @@
 import re
 
 from damage import CHATTER, PRAISE, STYLES
-from tests.fakes import FakeAI
+from judge import HAS_STEP
+from tests.fakes import FakeSarvam, nothing_wrong
 
 STEPS = ("Name the inner function", "Differentiate the outer one", "Multiply the two")
 BOASTS = {line for lines in PRAISE.values() for line in lines}
@@ -28,11 +29,14 @@ def clip(name="1"):
         {"right": "multiply both", "wrong": "add both"}]}
 
 
-class School(FakeAI):
-    """checker(lines) returns (steps found, wrong lines). comparer(a, b) returns "A", "B" or "level"."""
+class School(FakeSarvam):
+    """checker(lines) returns (steps found, wrong lines). comparer(a, b) returns "A", "B" or "level".
+
+    Prism works with the same two, so it is as good or as bad as the AIs that write.
+    """
 
     def __init__(self, checker=None, comparer=None):
-        super().__init__(self.do)
+        super().__init__(self.do, self.decide_like_a_judge)
         self.checker = checker or good_checker
         self.comparer = comparer or by(quality)
         self.written = 0
@@ -40,10 +44,8 @@ class School(FakeAI):
     def do(self, task):
         if task.startswith("A learner watches one short clip"):
             return card(re.search("<goal>(.*)</goal>", task)[1])
-        if task.startswith("Solve this task"):
-            return {"answer": "15(1 + 3x)^4"}
-        if task.startswith("Three people solved"):
-            return {"same": "yes"}
+        if task.startswith("Is there a mistake"):
+            return nothing_wrong(task)
         if task.startswith("Write what a teacher says"):
             self.written += 1
             return clip(f"{self.written}{'abcd'[[style in task for style in STYLES].index(True)]}")
@@ -54,6 +56,16 @@ class School(FakeAI):
                     "mistakes": [{"line": str(line), "says": lines[line - 1], "should_say": "Something else."} for line in wrong]}
         assert task.startswith("Two clips from lessons"), task[:80]
         return {"difference": "", "better": self.comparer(lines_in(task, "CLIP A"), lines_in(task, "CLIP B"))}
+
+    def decide_like_a_judge(self, text, question, options=None):
+        if options:
+            better = self.comparer(lines_in(text, "CLIP A"), lines_in(text, "CLIP B"))
+            return {option: 0.9 if option == better else 0.05 for option in options}
+        steps, wrong = self.checker(lines_in(text, "THE CLIP"))
+        line = re.match(r"Does line (\d+) of the clip teach something false", question)
+        if line:
+            return 0.9 if int(line[1]) in wrong else 0.1
+        return 0.9 if str([HAS_STEP.format(step=f"{step}.") for step in STEPS].index(question) + 1) in steps else 0.1
 
 
 def lines_in(task, title):

@@ -1,20 +1,22 @@
-"""The only file that talks to YouTube. It uses four calls of the official YouTube Data API:
+"""The only file that talks to YouTube. It uses two calls of the official YouTube Data API:
 
-  search         YouTube's own search for videos, playlists or channels      costs 1 search call
-  videos         facts about up to 50 videos: length, language, settings     costs 1 unit
-  playlistItems  what is in a playlist, 50 videos at a time                  costs 1 unit
-  channels       turns the address of a channel into its id and name         costs 1 unit
+  search    YouTube's own search for videos                                  costs 1 of 100 searches a day
+  details   facts about up to 50 videos: title, description, length, rules   costs 1 of 10,000 units a day
 
-What this file never asks for: likes, views and comments. YouTube's rules forbid making a score
-out of them, so we don't even download them. A test makes sure it stays that way.
+What this file never asks for: likes, views and comments. YouTube's rules forbid making a score out of them, so we don't even
+download them. A test makes sure it stays that way. YouTube also forbids taking its videos or their sound, so nobody here tries.
 """
 
+import json
 import re
 import time
-import urllib.parse
 
 import web
+from credentials import APIKeys
+from languages import from_youtube, youtubes_code
 from quota import NEW_DAY, QuotaError
+from settings import why_missing
+from words import plain
 
 KEY = "YOUTUBE_API_KEY"
 ADDRESS = "https://youtube.googleapis.com/youtube/v3/"
@@ -24,7 +26,7 @@ PAGE_SIZE = 50  # the most YouTube gives per call
 # "fields" tells YouTube to send only the parts we name, so nothing else ever reaches us.
 VIDEO_FIELDS = (
     "items(id,"
-    "snippet(title,channelId,channelTitle,defaultAudioLanguage,liveBroadcastContent),"
+    "snippet(title,description,channelTitle,defaultAudioLanguage,liveBroadcastContent),"
     "contentDetails(duration,regionRestriction,contentRating/ytRating),"
     "status(uploadStatus,privacyStatus,embeddable,madeForKids))"
 )
@@ -32,222 +34,127 @@ VIDEO_FIELDS = (
 SECONDS_IN = {"D": 24 * 60 * 60, "H": 60 * 60, "M": 60, "S": 1}
 
 KEY_PROBLEMS = {
-    "API_KEY_INVALID":
-        "YouTube says the key in search/.env is not valid. Copy it again: all of it, no spaces.",
-    "SERVICE_DISABLED":
-        "The key works, but 'YouTube Data API v3' is not switched on for its project. "
-        "Switch it on at console.cloud.google.com, under APIs & Services, Library.",
-    "API_KEY_SERVICE_BLOCKED":
-        "The key is restricted to other APIs. Add 'YouTube Data API v3' to its allowed list.",
-    "API_KEY_HTTP_REFERRER_BLOCKED":
-        "The key only works from certain websites. Set its application restrictions to None.",
-    "API_KEY_IP_ADDRESS_BLOCKED":
-        "The key only works from certain computers. Set its application restrictions to None.",
+    "API_KEY_INVALID": f"YouTube says the {KEY} in search/.env is not valid. Copy it again: all of it, no spaces.",
+    "API_KEY_EXPIRED": f"YouTube says the {KEY} in search/.env has expired.",
+    "SERVICE_DISABLED": "The key works, but 'YouTube Data API v3' is not switched on for its project. "
+                        "Switch it on at console.cloud.google.com, under APIs & Services, Library.",
+    "API_KEY_SERVICE_BLOCKED": "The key is restricted to other APIs. Add 'YouTube Data API v3' to its allowed list.",
+    "API_KEY_HTTP_REFERRER_BLOCKED": "The key only works from certain websites. Set its application restrictions to None.",
+    "API_KEY_IP_ADDRESS_BLOCKED": "The key only works from certain computers. Set its application restrictions to None.",
 }
+KEY_PROBLEMS["keyInvalid"] = KEY_PROBLEMS["API_KEY_INVALID"]
+KEY_PROBLEMS["keyExpired"] = KEY_PROBLEMS["API_KEY_EXPIRED"]
 
 
 class YouTubeError(Exception):
-    """We can't reach YouTube, or it keeps failing."""
-
-
-class YouTubeKeyError(YouTubeError):
-    """The key itself is the problem, so every call will fail. The message says how to fix it."""
-
-
-class YouTubeRefusal(YouTubeError):
-    """The one thing we asked about is gone or private. Everything else still works."""
+    """We can't reach YouTube, or it doesn't accept our key. Everything that we found so far is saved."""
 
 
 class YouTube:
-    def __init__(self, key, quota, saved, get_json=web.get_json, wait=time.sleep):
-        self.key = key
+    """
+    quota  counts the calls (quota.py)
+    saved  remembers the answers for some days, so asking the same thing again costs nothing (store.py)
+    """
+
+    def __init__(self, key, quota, saved, online=web, wait=time.sleep):
+        self.keys = APIKeys(key)
         self.quota = quota
         self.saved = saved
-        self.get_json = get_json
+        self.online = online
         self.wait = wait
 
-    def find_channel(self, address):
-        """The channel at an address, or with an @handle, as {"id", "name"}. None if there is no such channel."""
-        asks_for = _which_channel(address)
-        if asks_for is None:
-            return None
-        try:
-            answer = self._ask("channels", {
-                "part": "snippet",
-                **asks_for,
-                "fields": "items(id,snippet/title)",
-            })
-        except YouTubeRefusal:
-            return None
-        channels = [{"id": item["id"], "name": item["snippet"]["title"]}
-                    for item in answer.get("items", [])]
-        return channels[0] if channels else None
+    def search(self, words, language, length="any"):
+        """YouTube's search for videos. Returns ids, in YouTube's order.
 
-    def search_channels(self, name):
-        """YouTube's search for channels. Returns the first few, in YouTube's order, as [{"id", "name"}]."""
-        answer = self._ask("search", {
-            "part": "snippet",
-            "type": "channel",
-            "q": name,
-            "maxResults": 5,
-            "safeSearch": "strict",
-            "fields": "items(id/channelId,snippet/title)",
-        })
-        return [{"id": item["id"]["channelId"], "name": item["snippet"]["title"]}
-                for item in answer.get("items", [])]
-
-    def search(self, words, language, length="any", channel_id=None):
-        """YouTube's search for videos, in one channel or everywhere. Returns ids, in YouTube's order.
-
-        length is one of YouTube's groups: short (under 4 minutes), medium (4 to 20),
-        long (over 20) or any.
+        length  one of YouTube's groups: short (under 4 minutes), medium (4 to 20), long (over 20) or any
         """
-        parameters = {
-            "part": "snippet",
-            "type": "video",
-            "q": words,
-            "maxResults": PAGE_SIZE,
-            "relevanceLanguage": language,
-            "regionCode": COUNTRY,
-            "videoDuration": length,
-            "videoEmbeddable": "true",
-            "safeSearch": "strict",  # some of our learners are at school
-            "fields": "items/id/videoId",
-        }
-        if channel_id:
-            parameters["channelId"] = channel_id
-        answer = self._ask("search", parameters)
+        parameters = {"part": "snippet", "type": "video", "q": words, "maxResults": PAGE_SIZE, "relevanceLanguage": youtubes_code(language),
+                      "regionCode": COUNTRY, "videoDuration": length, "videoEmbeddable": "true", "videoSyndicated": "true",
+                      "safeSearch": "strict", "fields": "items/id/videoId"}
+        question = "search " + " ".join(f"{name}={value}" for name, value in sorted(parameters.items()))
+        answer = self.saved.get(question)
+        if answer is None:
+            answer = self._ask("search", parameters)
+            self.saved.put({question: answer})
         return [item["id"]["videoId"] for item in answer.get("items", [])]
 
-    def search_playlists(self, words, language):
-        """YouTube's search for playlists. Returns playlist ids, in YouTube's order."""
-        answer = self._ask("search", {
-            "part": "snippet",
-            "type": "playlist",
-            "q": words,
-            "maxResults": PAGE_SIZE,
-            "relevanceLanguage": language,
-            "regionCode": COUNTRY,
-            "safeSearch": "strict",
-            "fields": "items/id/playlistId",
-        })
-        return [item["id"]["playlistId"] for item in answer.get("items", [])]
-
-    def playlist_page(self, playlist_id, page=None):
-        """Up to 50 videos of a playlist, with the playlist's full size and the next page, if any.
-
-        None if the playlist was deleted or made private.
-        """
-        parameters = {
-            "part": "snippet",
-            "playlistId": playlist_id,
-            "maxResults": PAGE_SIZE,
-            "fields": "items/snippet(title,resourceId/videoId),nextPageToken,pageInfo/totalResults",
-        }
-        if page:
-            parameters["pageToken"] = page
-        try:
-            answer = self._ask("playlistItems", parameters)
-        except YouTubeRefusal:
-            return None
-        return {
-            "videos": [
-                {"video_id": item["snippet"]["resourceId"]["videoId"], "title": item["snippet"]["title"]}
-                for item in answer.get("items", [])
-            ],
-            "size": answer.get("pageInfo", {}).get("totalResults", 0),
-            "next_page": answer.get("nextPageToken"),
-        }
-
     def details(self, video_ids):
-        """Facts about many videos, as {video_id: facts}. The facts are None if a video is gone."""
-        answers = {v: self.saved.get(_question_about(v)) for v in video_ids}
-        unknown = [v for v, answer in answers.items() if answer is None]
+        """Facts about many videos, as {video id: facts}. The facts are None if a video is gone."""
+        answers = {video: self.saved.get(_question_about(video)) for video in video_ids}
+        unknown = [video for video, answer in answers.items() if answer is None]
         for start in range(0, len(unknown), PAGE_SIZE):
-            batch = unknown[start:start + PAGE_SIZE]
-            reply = self._ask("videos", {
-                "part": "snippet,contentDetails,status",
-                "id": ",".join(batch),
-                "fields": VIDEO_FIELDS,
-            }, remember=False)
+            some = unknown[start:start + PAGE_SIZE]
+            reply = self._ask("videos", {"part": "snippet,contentDetails,status", "id": ",".join(some), "fields": VIDEO_FIELDS})
             found = {item["id"]: item for item in reply.get("items", [])}
-            fresh = {v: found.get(v, {}) for v in batch}  # YouTube leaves out videos that are gone
-            self.saved.put_many({_question_about(v): answer for v, answer in fresh.items()})
+            fresh = {video: found.get(video, {}) for video in some}  # YouTube leaves out videos that are gone
+            self.saved.put({_question_about(video): answer for video, answer in fresh.items()})
             answers.update(fresh)
-        return {v: _simplify(answer) if answer else None for v, answer in answers.items()}
+        return {video: _simplify(answer) if answer else None for video, answer in answers.items()}
 
-    def _ask(self, method, parameters, remember=True):
-        """Make one call, or reuse the saved answer if we asked the same thing recently."""
-        purse = "search" if method == "search" else "other"  # only searching has a purse of its own
-        question = method + " " + " ".join(f"{k}={v}" for k, v in sorted(parameters.items()))
-        saved = self.saved.get(question) if remember else None
-        if saved is not None:
-            return saved
+    def cached_candidates(self, topics, limit=40):
+        """Recently fetched videos by subject, for reuse when new searches are unavailable."""
+        phrases = [plain(topic) for topic in topics if len(plain(topic)) >= 3]
+        terms = {word for phrase in phrases for word in phrase.split() if len(word) >= 4}
+        terms -= {"introduction", "tutorial", "fundamentals", "basics", "beginner", "using", "with", "from", "learn"}
+        candidates = []
+        rows = self.saved.db.execute(
+            "select answer from saved_answers where question like ? order by saved_at desc limit 2000",
+            ("video % " + VIDEO_FIELDS,))
+        for row in rows:
+            item = json.loads(row[0])
+            title = " " + plain(item.get("snippet", {}).get("title", "")) + " "
+            if item.get("id") and (any(f" {phrase} " in title for phrase in phrases) or len(terms.intersection(title.split())) >= 2):
+                candidates.append(item["id"])
+                if len(candidates) >= limit:
+                    break
+        return candidates
+
+    def _ask(self, method, parameters):
+        if not self.keys:
+            raise YouTubeError(f"For this, we need a key for YouTube. {why_missing(KEY)}")
+
+        def send(key):
+            self.quota.spend("search" if method == "search" else "other", method)
+            return self.online.get_json(ADDRESS + method, parameters, {"X-Goog-Api-Key": key})
+
         for attempt in (1, 2, 3):
-            self.quota.spend(purse, method)
             try:
-                answer = self.get_json(ADDRESS + method, parameters, {"X-Goog-Api-Key": self.key})
-                break
+                return self.keys.request(send, _key_rejected)
             except web.WebError as problem:
                 if _allowance_is_gone(problem):
-                    raise QuotaError(f"YouTube says today's allowance is used up. It refills {NEW_DAY}.") from None
+                    raise QuotaError(f"YouTube says today's allowance is used up. There is a new one {NEW_DAY}.") from None
                 if attempt == 3 or not _may_work_in_a_moment(problem):
                     raise _in_plain_words(problem) from None
                 self.wait(2 ** attempt)  # 2 seconds, then 4
-        if remember:
-            self.saved.put(question, answer)
-        return answer
 
 
-def _which_channel(address):
-    """How to ask YouTube for a channel. Its address can have the channel's id, an old user name or a @handle in it."""
-    address = urllib.parse.unquote(address).strip()
-    for ask_for, pattern in (
-        ("id", r"(?:^|/)(UC[\w-]{22})(?![\w-])"),
-        ("forUsername", r"youtube\.com/user/([\w.-]+)"),
-        ("forHandle", r"(?:^|/)(@[^\s/?#]+)"),
-        ("forHandle", r"youtube\.com/(?:c/)?([^\s/?#]+)/?$"),  # old short addresses. The handle is mostly the same
-    ):
-        found = re.search(pattern, address)
-        if found:
-            return {ask_for: "@" + found[1].lstrip("@") if ask_for == "forHandle" else found[1]}
-    return None
-
-
-def _question_about(video_id):
+def _question_about(video):
     """What we save a video's facts under. If VIDEO_FIELDS changes, we ask YouTube afresh."""
-    return f"video {video_id} {VIDEO_FIELDS}"
+    return f"video {video} {VIDEO_FIELDS}"
 
 
 def seconds_long(duration):
     """Turn YouTube's way of writing a length, like "PT1H2M10S", into seconds: 3730."""
-    total = 0
-    for number, unit in re.findall(r"(\d+)([DHMS])", duration or ""):  # missing for streams still to come
-        total += int(number) * SECONDS_IN[unit]
-    return total
+    return sum(int(number) * SECONDS_IN[unit] for number, unit in re.findall(r"(\d+)([DHMS])", duration or ""))
 
 
 def _simplify(item):
-    """Keep only the facts our yes/no checks need, under plain names."""
-    snippet = item.get("snippet", {})
-    content = item.get("contentDetails", {})
-    status = item.get("status", {})
+    """Only the facts we need, under plain names."""
+    snippet, content, status = (item.get(part, {}) for part in ("snippet", "contentDetails", "status"))
     region = content.get("regionRestriction", {})
     allowed = region.get("allowed")  # missing means "everywhere"
     return {
         "title": snippet.get("title", ""),
-        "channel_id": snippet.get("channelId", ""),
+        "description": snippet.get("description", ""),
         "channel": snippet.get("channelTitle", ""),
-        "language": (snippet.get("defaultAudioLanguage") or "").split("-")[0].lower(),  # "" = not said
+        "language": from_youtube(snippet.get("defaultAudioLanguage") or ""),  # "" = not said
         "seconds": seconds_long(content.get("duration")),
         "live": snippet.get("liveBroadcastContent", "none") != "none",
-        "public": status.get("privacyStatus") == "public"
-                  and status.get("uploadStatus") == "processed",
+        "public": status.get("privacyStatus") == "public" and status.get("uploadStatus") == "processed",
         "embeddable": status.get("embeddable") is True,
         "made_for_kids": status.get("madeForKids") is True,
         "age_restricted": content.get("contentRating", {}).get("ytRating") == "ytAgeRestricted",
-        "plays_here": (allowed is None or COUNTRY in allowed)
-                      and COUNTRY not in region.get("blocked", []),
+        "plays_here": (allowed is None or COUNTRY in allowed) and COUNTRY not in region.get("blocked", []),
     }
 
 
@@ -257,6 +164,11 @@ def _allowance_is_gone(problem):
     return "quotaExceeded" in codes or (problem.status == 429 and "per day" in message)
 
 
+def _key_rejected(problem):
+    codes, _ = _what_google_said(problem)
+    return not _allowance_is_gone(problem) and bool(codes & {"API_KEY_INVALID", "API_KEY_EXPIRED", "keyInvalid", "keyExpired"})
+
+
 def _may_work_in_a_moment(problem):
     """After a hiccup, or when YouTube says that we are asking too fast."""
     return problem.temporary or "rateLimitExceeded" in _what_google_said(problem)[0]
@@ -264,17 +176,13 @@ def _may_work_in_a_moment(problem):
 
 def _in_plain_words(problem):
     codes, message = _what_google_said(problem)
-    for code in codes:
-        if code in KEY_PROBLEMS:
-            return YouTubeKeyError(KEY_PROBLEMS[code])
-    kind = YouTubeError
-    if (problem.status in (403, 404) or "invalidChannelId" in codes) and not _may_work_in_a_moment(problem):
-        kind = YouTubeRefusal
-    return kind(f"{problem}. {message}".strip())
+    known = next((KEY_PROBLEMS[code] for code in codes if code in KEY_PROBLEMS), None)
+    return YouTubeError(known or f"{problem}. {message}".strip())
 
 
 def _what_google_said(problem):
     """The reason codes and the message inside Google's error. The codes are in two lists."""
-    error = problem.body.get("error", {})
-    entries = error.get("errors", []) + error.get("details", [])
-    return {entry.get("reason") for entry in entries}, error.get("message", "")
+    error = problem.body.get("error")
+    if not isinstance(error, dict):
+        return set(), ""
+    return {entry.get("reason") for entry in error.get("errors", []) + error.get("details", [])}, error.get("message", "")

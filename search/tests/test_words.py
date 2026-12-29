@@ -13,12 +13,14 @@ class Words(unittest.TestCase):
         for text, words in (("C++ and C#", "cpp and csharp"), ("C++17", "cpp17"), ("A* search", "a star search"),
                             ("B+ trees", "b plus trees"), ("B+Tree", "b plus tree"), ("B+-tree", "b plus tree"),
                             ("B +tree", "b plus tree"), ("B+ ट्री", "b plus ट्री"), ("B-tree", "b tree"), ("*a* and **c**", "a and c"),
-                            ("a+b, a*b", "a b a b"), ("(b+ 1)", "b 1"), ("Vitamin C.", "vitamin c")):
+                            ("a+b, a*b", "a b a b"), ("(b+ 1)", "b 1"), ("Vitamin C.", "vitamin c"),
+                            ("B♭ and F♯ major", "b flat and fsharp major")):
             with self.subTest(text):
                 self.assertEqual(plain(text), words)
 
     def test_signs(self):
         for text, found in (("1/(1+x)", "/+"), ("x^2 ≤ 4", "^≤"), ("5 − 3 and 5-3", "−-"), ("50% of a*b", "%*"), ("a != b", "≠"), ("x², x^2, eˣ", "^^^"), ("Chain rule, please!", ""),
+                            ("What does @ mean?", "@"), ("$ to €", "$€"), ("Play the 🎸", "🎸"),
                             ("chain-rule, u-substitution, 3-dimensional, carbon-14, cross-section, semi-log plot", ""),
                             ("x-1, a-b, x-sin x, sinx-cosx, 1-cos2θ, 1-cosecx, x-Arctan(x), 1-tanhx, x-ln 2x, 1-cos(nx)", "-" * 10)):
             with self.subTest(text):

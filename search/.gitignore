@@ -3,7 +3,8 @@
 *.env*
 !.env.example
 
-# The local database. It holds YouTube's data, which we may only keep for a short time.
+# What a run leaves on this computer: the library, the memory of the AI, and the courses.
+*.db
 data/
 
 # Files Python makes for itself.

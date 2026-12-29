@@ -1,0 +1,100 @@
+"""Reviewed public indexes and the topics each is suitable for."""
+
+ROUTES = {
+    "software": "Programming languages, software design, command line tools, and general software development.",
+    "web": "Web development, JavaScript, CSS, browser APIs, web standards and accessibility.",
+    "data": "Machine learning, programming for data analysis, statistics, AI and numerical computing.",
+    "math": "Algebra, geometry, calculus, differential equations, and pure mathematics.",
+    "science": "Physical sciences, astronomy, earth science, oceans and engineering.",
+    "health": "Medicine, health, the human body, nutrition, and biological or life sciences.",
+    "humanities": "History, literature, arts, philosophy, politics, economics, and social science.",
+    "practical": "Hands-on skills such as gardening, textiles, sewing, home skills and crafts.",
+    "general": "General or mixed educational topics for which none of the subject-specific routes has a strong fit.",
+}
+
+# Only source pages reached from these publisher-owned catalogs are read without Brave.
+# The second entry restricts which links from the catalog qualify.
+CATALOGS = {
+    "software": (
+        ("https://docs.python.org/3/tutorial/index.html", "/3/tutorial/"),
+        ("https://docs.python.org/3/library/index.html", "/3/library/"),
+        ("https://docs.python.org/3/howto/index.html", "/3/howto/"),
+    ),
+    "web": (
+        ("https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide", "/en-US/docs/Web/JavaScript/"),
+        ("https://developer.mozilla.org/en-US/docs/Web/CSS/Reference", "/en-US/docs/Web/CSS/"),
+        ("https://developer.mozilla.org/en-US/docs/Web/API", "/en-US/docs/Web/API/"),
+    ),
+    "data": (
+        ("https://scikit-learn.org/stable/user_guide.html", "/stable/"),
+        ("https://developers.google.com/machine-learning/crash-course", "/machine-learning/"),
+        ("https://docs.pytorch.org/tutorials/", "/tutorials/"),
+    ),
+    "math": (
+        ("https://tutorial.math.lamar.edu/", "/Classes/"),
+        ("https://tutorial.math.lamar.edu/Classes/CalcI/CalcI.aspx", "/Classes/CalcI/"),
+        ("https://www.open.edu/openlearn/science-maths-technology/mathematics-statistics", "/openlearn/science-maths-technology/"),
+    ),
+    "science": (
+        ("https://openstax.org/books/college-physics/pages/preface", "/books/college-physics/pages/"),
+        ("https://oceanservice.noaa.gov/facts/", "/facts/"),
+        ("https://science.nasa.gov/solar-system/", "/solar-system/"),
+        ("https://www.open.edu/openlearn/science-maths-technology/free-courses", "/openlearn/science-maths-technology/"),
+    ),
+    "health": (("https://openstax.org/books/concepts-biology/pages/preface", "/books/concepts-biology/pages/"),),
+    "humanities": (
+        ("https://plato.stanford.edu/contents.html", "/entries/"),
+        ("https://www.loc.gov/programs/teachers/classroom-materials/primary-source-sets/", "/classroom-materials/"),
+        ("https://www.open.edu/openlearn/history-the-arts/free-courses", "/openlearn/history-the-arts/"),
+    ),
+    "practical": (
+        ("https://extension.usu.edu/yardandgarden/", "/yardandgarden/"),
+        ("https://extension.usu.edu/utah4h/programs/sewing", "/utah4h/"),
+        ("https://www.open.edu/openlearn/free-courses/full-catalogue", "/openlearn/"),
+    ),
+    "general": (("https://www.open.edu/openlearn/free-courses/full-catalogue", "/openlearn/"),),
+}
+
+SPECIALISTS = (
+    (("algorithms", "data structures", "binary search"), ("https://runestone.academy/ns/books/published/pythonds3/index.html", "/ns/books/published/pythonds3/")),
+    (("bond", "bonds", "fixed income"), ("https://www.finra.org/investors/investing/investment-products/bonds", "/investors/")),
+    (("debt sustainability", "sovereign debt"), ("https://www.imf.org/en/publications/fandd/issues/2020/09/what-is-debt-sustainability-basics", "/en/")),
+    (("frontier markets", "market classification"), ("https://www.msci.com/indexes/index-resources/market-classification", "/indexes/")),
+    (("reinforcement learning", "openai gym", "gymnasium"), ("https://gymnasium.farama.org/introduction/basic_usage/", "/")),
+    (("world models", "dreamer"), ("https://research.google/blog/introducing-dreamer-scalable-reinforcement-learning-using-world-models/", "/blog/")),
+    (("probability", "random sampling"), ("https://numpy.org/doc/stable/reference/random/index.html", "/doc/stable/reference/random/")),
+    (("wire rope", "rope closing", "rope construction"), ("https://www.remer.it/production-stages", "/production-stages")),
+    (("wire rope", "rope diameter", "lang lay"), ("https://www.unirope.com/wire-rope-machine/", "/")),
+    (("action potential", "refractory period", "membrane potential"),
+     ("https://openstax.org/books/anatomy-and-physiology/pages/12-4-the-action-potential", "/books/anatomy-and-physiology/pages/")),
+    (("synapse", "synapses", "neurotransmitter", "synaptic transmission"),
+     ("https://openstax.org/books/anatomy-and-physiology-2e/pages/12-5-communication-between-neurons", "/books/anatomy-and-physiology-2e/pages/")),
+    (("neural network", "neural networks", "multilayer perceptron", "feedforward network"),
+     ("https://scikit-learn.org/stable/modules/neural_networks_supervised.html", "/stable/modules/")),
+    (("system design", "cache aside", "cache invalidation", "caching"),
+     ("https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside", "/en-us/azure/architecture/")),
+    (("system design", "data modeling", "data store", "wide column"),
+     ("https://learn.microsoft.com/en-us/azure/architecture/data-guide/technology-choices/data-store-overview", "/en-us/azure/architecture/")),
+    (("system design", "architecture diagram", "design principles"),
+     ("https://learn.microsoft.com/en-us/azure/architecture/guide/design-principles/", "/en-us/azure/architecture/")),
+    (("gold futures", "futures options", "options on futures", "commodities and derivatives", "gold indexing"),
+     ("https://www.cmegroup.com/education/whitepapers/fundamentals-of-options-on-futures", "/education/")),
+    (("semiconductor", "semiconductors", "wafer fabrication", "chip design", "chip types"),
+     ("https://www.semiconductors.org/semiconductors-101/what-are-semiconductors/", "/semiconductors-101/")),
+    (("stock options", "strike price", "option contract", "options trading", "option premium"),
+     ("https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-bulletins-63",
+      "/introduction-investing/")),
+    (("nanotechnology", "nanomaterials", "nanoparticle", "nanoscale"), ("https://www.nano.gov/about-nanotechnology/", "/about-nanotechnology/")),
+    (("lab report", "mini report", "scientific report"), ("https://www.monash.edu/student-academic-success/excel-at-writing/annotated-assessment-samples/engineering/engineering-lab-report", "/student-academic-success/")),
+    (("python",), ("https://docs.python.org/3/tutorial/datastructures.html", "/3/tutorial/")),
+    (("python",), ("https://docs.python.org/3/builtins/functions.html", "/3/builtins/")),
+    (("python",), ("https://docs.python.org/3/tutorial/index.html", "/3/tutorial/")),
+    (("rust",), ("https://doc.rust-lang.org/book/", "/book/")),
+    (("golang", "go language", "go programming", "go modules"), ("https://go.dev/doc/", "/doc/")),
+    (("java", "jvm"), ("https://dev.java/learn/", "/learn/")),
+    (("typescript",), ("https://www.typescriptlang.org/docs/handbook/intro.html", "/docs/")),
+    (("react", "jsx"), ("https://react.dev/learn", "/learn")),
+    (("node js", "nodejs"), ("https://nodejs.org/learn/getting-started/introduction-to-nodejs", "/learn/")),
+    (("sql", "postgres", "postgresql"), ("https://www.postgresql.org/docs/current/index.html", "/docs/current/")),
+    (("numpy", "ndarray"), ("https://numpy.org/doc/stable/user/index.html", "/doc/stable/")),
+)

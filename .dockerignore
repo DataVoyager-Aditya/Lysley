@@ -1,0 +1,15 @@
+**
+!Dockerfile
+!app/
+!app/**
+!search/
+!search/**
+!site-draft/
+!site-draft/**
+**/.env*
+**/.git
+**/.vercel
+**/*.db*
+**/__pycache__
+search/data
+search/tests

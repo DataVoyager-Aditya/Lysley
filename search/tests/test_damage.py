@@ -3,7 +3,7 @@ import unittest
 import damage
 from damage import CHATTER, PRAISE, Clip, questions, wrong_clip, write_clip
 from memory import Memory, open_memory
-from tests.fakes import FakeAI, in_turn
+from tests.fakes import FakeSarvam, in_turn
 from tests.school import card, clip
 
 CARD = {**card(), "goal": "Differentiate (3x + 1)^5"}
@@ -25,7 +25,7 @@ class Writing(unittest.TestCase):
         self.memory = Memory(self.db)
 
     def write(self, *answers, number=1, language="hi"):
-        self.ai = FakeAI(in_turn(*answers))
+        self.ai = FakeSarvam(in_turn(*answers))
         return write_clip(CARD, number, language, self.memory, self.ai.brain())
 
     def test_a_clip_is_written_once(self):
